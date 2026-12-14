@@ -1,0 +1,1154 @@
+{
+ "dev": {
+  "inner": {
+   "any_changed": 12.5053,
+   "ever_correct": 67.3709,
+   "choice_same": 88.0068,
+   "rescued": 5.0576,
+   "harmed": 3.3291,
+   "changed_count": [
+    193,
+    202,
+    191
+   ],
+   "max_probability": [
+    0.8791,
+    0.87821,
+    0.87528,
+    0.87384
+   ],
+   "possible_gain_pp": 5.4844,
+   "errors_recovered": 13.2699,
+   "correct_lost": 5.3793,
+   "accuracy": [
+    61.8865,
+    62.612,
+    63.1669,
+    63.615
+   ]
+  },
+  "v1": {
+   "any_changed": 8.28,
+   "ever_correct": 51.8353,
+   "choice_same": 91.7627,
+   "rescued": 2.6889,
+   "harmed": 2.6889,
+   "changed_count": [
+    158,
+    118,
+    112
+   ],
+   "max_probability": [
+    0.44358,
+    0.47025,
+    0.48664,
+    0.49701
+   ],
+   "possible_gain_pp": 2.7102,
+   "errors_recovered": 5.2852,
+   "correct_lost": 5.4735,
+   "accuracy": [
+    49.1251,
+    48.9543,
+    49.0184,
+    49.1251
+   ],
+   "update_rms": [
+    0.23478999733924866,
+    0.17159999907016754,
+    0.1428299993276596,
+    0.12526999413967133
+   ]
+  },
+  "res": {
+   "any_changed": 1.4725,
+   "ever_correct": 63.8924,
+   "choice_same": 98.5489,
+   "rescued": 0.4695,
+   "harmed": 0.4695,
+   "changed_count": [
+    18,
+    23,
+    28
+   ],
+   "max_probability": [
+    0.56184,
+    0.56362,
+    0.56551,
+    0.5672
+   ],
+   "possible_gain_pp": 0.4695,
+   "errors_recovered": 1.2835,
+   "correct_lost": 0.7402,
+   "accuracy": [
+    63.423,
+    63.3589,
+    63.4016,
+    63.423
+   ],
+   "update_rms": [
+    0.3026700019836426,
+    0.2227099984884262,
+    0.1842699944972992,
+    0.16040000319480896
+   ]
+  },
+  "pc": {
+   "any_changed": 1.5578,
+   "ever_correct": 63.9138,
+   "choice_same": 98.4848,
+   "rescued": 0.6615,
+   "harmed": 0.4695,
+   "changed_count": [
+    35,
+    20,
+    18
+   ],
+   "max_probability": [
+    0.56661,
+    0.56948,
+    0.57202,
+    0.5741
+   ],
+   "possible_gain_pp": 0.6829,
+   "errors_recovered": 1.7992,
+   "correct_lost": 0.7425,
+   "accuracy": [
+    63.2309,
+    63.4016,
+    63.3589,
+    63.423
+   ],
+   "update_rms": [
+    0.3180600106716156,
+    0.23675000667572021,
+    0.1962299942970276,
+    0.17062999308109283
+   ],
+   "evidence_mse": [
+    0.962939977645874,
+    0.9397000074386597,
+    0.9325100183486938,
+    0.9302499890327454
+   ],
+   "mse_declines_pct": 89.7994,
+   "mse_change_by_transition": {
+    "rescued": {
+     "count": 31,
+     "mean": -0.03021
+    },
+    "harmed": {
+     "count": 22,
+     "mean": -0.03697
+    },
+    "correct": {
+     "count": 2941,
+     "mean": -0.03288
+    },
+    "incorrect": {
+     "count": 1692,
+     "mean": -0.03235
+    }
+   }
+  },
+  "belief": {
+   "any_changed": 0.6189,
+   "ever_correct": 63.615,
+   "choice_same": 99.3811,
+   "rescued": 0.2134,
+   "harmed": 0.2561,
+   "changed_count": [
+    4,
+    21,
+    4
+   ],
+   "max_probability": [
+    0.59497,
+    0.59497,
+    0.59498,
+    0.59497
+   ],
+   "possible_gain_pp": 0.2134,
+   "errors_recovered": 0.5831,
+   "correct_lost": 0.4039,
+   "accuracy": [
+    63.4016,
+    63.2522,
+    63.2949,
+    63.3589
+   ],
+   "update_rms": [
+    0.2641400098800659,
+    0.2651999890804291,
+    0.2633399963378906,
+    0.2601799964904785
+   ],
+   "max_probability_shift": [
+    0.004240000154823065,
+    0.0022100000642240047,
+    0.0014100000262260437,
+    0.0010300000431016088
+   ]
+  }
+ },
+ "test": {
+  "inner": {
+   "any_changed": 11.5224,
+   "ever_correct": 66.3112,
+   "choice_same": 89.0004,
+   "rescued": 4.1614,
+   "harmed": 3.8059,
+   "changed_count": [
+    184,
+    181,
+    186
+   ],
+   "max_probability": [
+    0.8807,
+    0.88172,
+    0.87751,
+    0.87461
+   ],
+   "possible_gain_pp": 4.4333,
+   "errors_recovered": 10.9161,
+   "correct_lost": 6.1507,
+   "accuracy": [
+    61.8779,
+    62.0033,
+    62.6516,
+    62.2334
+   ]
+  },
+  "v1": {
+   "any_changed": 7.9256,
+   "ever_correct": 51.8402,
+   "choice_same": 92.0744,
+   "rescued": 2.7394,
+   "harmed": 2.6767,
+   "changed_count": [
+    164,
+    104,
+    111
+   ],
+   "max_probability": [
+    0.44413,
+    0.47001,
+    0.48562,
+    0.49543
+   ],
+   "possible_gain_pp": 2.7813,
+   "errors_recovered": 5.3777,
+   "correct_lost": 5.4561,
+   "accuracy": [
+    49.059,
+    48.8499,
+    49.0799,
+    49.1217
+   ],
+   "update_rms": [
+    0.23432999849319458,
+    0.17124000191688538,
+    0.14253999292850494,
+    0.12504999339580536
+   ]
+  },
+  "res": {
+   "any_changed": 1.3174,
+   "ever_correct": 62.4843,
+   "choice_same": 98.7035,
+   "rescued": 0.6064,
+   "harmed": 0.3137,
+   "changed_count": [
+    17,
+    19,
+    27
+   ],
+   "max_probability": [
+    0.55998,
+    0.56175,
+    0.5636,
+    0.56523
+   ],
+   "possible_gain_pp": 0.6064,
+   "errors_recovered": 1.5908,
+   "correct_lost": 0.5069,
+   "accuracy": [
+    61.8779,
+    61.9615,
+    62.0243,
+    62.1706
+   ],
+   "update_rms": [
+    0.30292999744415283,
+    0.22300000488758087,
+    0.1845400035381317,
+    0.1606599986553192
+   ]
+  },
+  "pc": {
+   "any_changed": 1.6939,
+   "ever_correct": 62.4007,
+   "choice_same": 98.3271,
+   "rescued": 0.7319,
+   "harmed": 0.3346,
+   "changed_count": [
+    45,
+    17,
+    19
+   ],
+   "max_probability": [
+    0.56437,
+    0.56713,
+    0.56959,
+    0.57163
+   ],
+   "possible_gain_pp": 0.7319,
+   "errors_recovered": 1.9094,
+   "correct_lost": 0.5426,
+   "accuracy": [
+    61.6688,
+    61.8361,
+    61.9406,
+    62.0661
+   ],
+   "update_rms": [
+    0.31804001331329346,
+    0.23709000647068024,
+    0.19663000106811523,
+    0.17102999985218048
+   ],
+   "evidence_mse": [
+    0.9646400213241577,
+    0.9410600066184998,
+    0.933709979057312,
+    0.9313600063323975
+   ],
+   "mse_declines_pct": 90.7361,
+   "mse_change_by_transition": {
+    "rescued": {
+     "count": 35,
+     "mean": -0.03031
+    },
+    "harmed": {
+     "count": 16,
+     "mean": -0.02678
+    },
+    "correct": {
+     "count": 2933,
+     "mean": -0.03371
+    },
+    "incorrect": {
+     "count": 1798,
+     "mean": -0.03271
+    }
+   }
+  },
+  "belief": {
+   "any_changed": 0.6274,
+   "ever_correct": 62.2543,
+   "choice_same": 99.3726,
+   "rescued": 0.1464,
+   "harmed": 0.3137,
+   "changed_count": [
+    3,
+    22,
+    5
+   ],
+   "max_probability": [
+    0.59177,
+    0.59173,
+    0.5917,
+    0.59168
+   ],
+   "possible_gain_pp": 0.1464,
+   "errors_recovered": 0.3863,
+   "correct_lost": 0.5051,
+   "accuracy": [
+    62.1079,
+    61.9615,
+    61.9197,
+    61.9406
+   ],
+   "update_rms": [
+    0.2639800012111664,
+    0.26521000266075134,
+    0.26346999406814575,
+    0.2603699862957001
+   ],
+   "max_probability_shift": [
+    0.004040000028908253,
+    0.0021200000774115324,
+    0.0013699999544769526,
+    0.0010000000474974513
+   ]
+  }
+ },
+ "fresh": {
+  "inner": {
+   "any_changed": 17.0247,
+   "ever_correct": 49.8047,
+   "choice_same": 83.4961,
+   "rescued": 4.5898,
+   "harmed": 5.2083,
+   "changed_count": [
+    166,
+    181,
+    176
+   ],
+   "max_probability": [
+    0.81719,
+    0.80932,
+    0.79914,
+    0.79179
+   ],
+   "possible_gain_pp": 4.8828,
+   "errors_recovered": 8.3333,
+   "correct_lost": 11.5942,
+   "accuracy": [
+    44.9219,
+    45.2148,
+    44.4336,
+    44.3034
+   ]
+  },
+  "v1": {
+   "any_changed": 10.7096,
+   "ever_correct": 40.9831,
+   "choice_same": 89.388,
+   "rescued": 3.125,
+   "harmed": 3.8737,
+   "changed_count": [
+    175,
+    68,
+    86
+   ],
+   "max_probability": [
+    0.41782,
+    0.43718,
+    0.44902,
+    0.45675
+   ],
+   "possible_gain_pp": 3.125,
+   "errors_recovered": 5.0288,
+   "correct_lost": 10.2322,
+   "accuracy": [
+    37.8581,
+    37.3372,
+    37.1419,
+    37.1094
+   ],
+   "update_rms": [
+    0.2255299985408783,
+    0.16264000535011292,
+    0.13414999842643738,
+    0.11691000312566757
+   ]
+  },
+  "res": {
+   "any_changed": 2.6042,
+   "ever_correct": 45.931,
+   "choice_same": 97.4609,
+   "rescued": 0.8138,
+   "harmed": 0.944,
+   "changed_count": [
+    21,
+    32,
+    27
+   ],
+   "max_probability": [
+    0.46433,
+    0.46446,
+    0.46514,
+    0.46593
+   ],
+   "possible_gain_pp": 0.8138,
+   "errors_recovered": 1.4828,
+   "correct_lost": 2.0924,
+   "accuracy": [
+    45.1172,
+    44.987,
+    44.9219,
+    44.987
+   ],
+   "update_rms": [
+    0.3010599911212921,
+    0.21900999546051025,
+    0.18006999790668488,
+    0.15613000094890594
+   ]
+  },
+  "pc": {
+   "any_changed": 4.0039,
+   "ever_correct": 45.8008,
+   "choice_same": 96.0938,
+   "rescued": 0.9115,
+   "harmed": 1.237,
+   "changed_count": [
+    57,
+    37,
+    29
+   ],
+   "max_probability": [
+    0.46792,
+    0.4689,
+    0.47023,
+    0.47149
+   ],
+   "possible_gain_pp": 1.0091,
+   "errors_recovered": 1.6509,
+   "correct_lost": 2.7616,
+   "accuracy": [
+    44.7917,
+    44.7591,
+    44.5964,
+    44.4661
+   ],
+   "update_rms": [
+    0.33449000120162964,
+    0.24632999300956726,
+    0.2022700011730194,
+    0.17468999326229095
+   ],
+   "evidence_mse": [
+    0.8547700047492981,
+    0.8312399983406067,
+    0.8258299827575684,
+    0.8253899812698364
+   ],
+   "mse_declines_pct": 89.1276,
+   "mse_change_by_transition": {
+    "rescued": {
+     "count": 28,
+     "mean": -0.03416
+    },
+    "harmed": {
+     "count": 38,
+     "mean": -0.02979
+    },
+    "correct": {
+     "count": 1338,
+     "mean": -0.02881
+    },
+    "incorrect": {
+     "count": 1668,
+     "mean": -0.02975
+    }
+   }
+  },
+  "belief": {
+   "any_changed": 1.7253,
+   "ever_correct": 45.0195,
+   "choice_same": 98.3073,
+   "rescued": 0.5208,
+   "harmed": 0.4883,
+   "changed_count": [
+    6,
+    41,
+    6
+   ],
+   "max_probability": [
+    0.49121,
+    0.49144,
+    0.49168,
+    0.49192
+   ],
+   "possible_gain_pp": 0.5208,
+   "errors_recovered": 0.9384,
+   "correct_lost": 1.0973,
+   "accuracy": [
+    44.4987,
+    44.4336,
+    44.5964,
+    44.5312
+   ],
+   "update_rms": [
+    0.26128000020980835,
+    0.2619599997997284,
+    0.2596299946308136,
+    0.256089985370636
+   ],
+   "max_probability_shift": [
+    0.005630000028759241,
+    0.003169999923557043,
+    0.0021699999924749136,
+    0.0016599999507889152
+   ]
+  }
+ },
+ "national": {
+  "inner": {
+   "any_changed": 15.4122,
+   "ever_correct": 52.6882,
+   "choice_same": 85.3047,
+   "rescued": 4.6595,
+   "harmed": 5.0179,
+   "changed_count": [
+    19,
+    16,
+    8
+   ],
+   "max_probability": [
+    0.80386,
+    0.80111,
+    0.78941,
+    0.78407
+   ],
+   "possible_gain_pp": 4.6595,
+   "errors_recovered": 8.9655,
+   "correct_lost": 10.4478,
+   "accuracy": [
+    48.0287,
+    47.6703,
+    48.7455,
+    47.6703
+   ]
+  },
+  "v1": {
+   "any_changed": 12.9032,
+   "ever_correct": 36.5591,
+   "choice_same": 87.4552,
+   "rescued": 2.8674,
+   "harmed": 4.3011,
+   "changed_count": [
+    16,
+    12,
+    8
+   ],
+   "max_probability": [
+    0.39758,
+    0.41592,
+    0.42695,
+    0.43401
+   ],
+   "possible_gain_pp": 3.2258,
+   "errors_recovered": 4.3011,
+   "correct_lost": 12.9032,
+   "accuracy": [
+    33.3333,
+    32.9749,
+    32.9749,
+    31.8996
+   ],
+   "update_rms": [
+    0.26478999853134155,
+    0.19357000291347504,
+    0.16032999753952026,
+    0.13989999890327454
+   ]
+  },
+  "res": {
+   "any_changed": 2.8674,
+   "ever_correct": 46.595,
+   "choice_same": 97.1326,
+   "rescued": 1.4337,
+   "harmed": 0.0,
+   "changed_count": [
+    0,
+    4,
+    4
+   ],
+   "max_probability": [
+    0.47304,
+    0.47376,
+    0.47466,
+    0.47553
+   ],
+   "possible_gain_pp": 1.4337,
+   "errors_recovered": 2.6144,
+   "correct_lost": 0.0,
+   "accuracy": [
+    45.1613,
+    45.5197,
+    45.8781,
+    46.595
+   ],
+   "update_rms": [
+    0.30614998936653137,
+    0.22387999296188354,
+    0.18456999957561493,
+    0.16022999584674835
+   ]
+  },
+  "pc": {
+   "any_changed": 2.1505,
+   "ever_correct": 46.2366,
+   "choice_same": 97.8495,
+   "rescued": 0.3584,
+   "harmed": 0.3584,
+   "changed_count": [
+    1,
+    2,
+    3
+   ],
+   "max_probability": [
+    0.47705,
+    0.47911,
+    0.48097,
+    0.48251
+   ],
+   "possible_gain_pp": 0.3584,
+   "errors_recovered": 0.6623,
+   "correct_lost": 0.7812,
+   "accuracy": [
+    45.8781,
+    45.5197,
+    45.8781,
+    45.8781
+   ],
+   "update_rms": [
+    0.33296000957489014,
+    0.24556000530719757,
+    0.2023099958896637,
+    0.17527000606060028
+   ],
+   "evidence_mse": [
+    0.9411799907684326,
+    0.9146299958229065,
+    0.9064900279045105,
+    0.9038199782371521
+   ],
+   "mse_declines_pct": 90.681,
+   "mse_change_by_transition": {
+    "rescued": {
+     "count": 1,
+     "mean": -0.03106
+    },
+    "harmed": {
+     "count": 1,
+     "mean": -0.01824
+    },
+    "correct": {
+     "count": 127,
+     "mean": -0.03619
+    },
+    "incorrect": {
+     "count": 150,
+     "mean": -0.03852
+    }
+   }
+  },
+  "belief": {
+   "any_changed": 0.7168,
+   "ever_correct": 47.3118,
+   "choice_same": 99.2832,
+   "rescued": 0.0,
+   "harmed": 0.0,
+   "changed_count": [
+    0,
+    2,
+    0
+   ],
+   "max_probability": [
+    0.49375,
+    0.49403,
+    0.49415,
+    0.49421
+   ],
+   "possible_gain_pp": 0.0,
+   "errors_recovered": 0.0,
+   "correct_lost": 0.0,
+   "accuracy": [
+    47.3118,
+    47.3118,
+    47.3118,
+    47.3118
+   ],
+   "update_rms": [
+    0.2609899938106537,
+    0.2604199945926666,
+    0.25734999775886536,
+    0.25369998812675476
+   ],
+   "max_probability_shift": [
+    0.003909999970346689,
+    0.0020600000862032175,
+    0.0013299999991431832,
+    0.0009699999936856329
+   ]
+  }
+ },
+ "mtr": {
+  "inner": {
+   "any_changed": 16.9922,
+   "ever_correct": 48.4592,
+   "choice_same": 83.7457,
+   "rescued": 5.1432,
+   "harmed": 4.6224,
+   "changed_count": [
+    239,
+    264,
+    280
+   ],
+   "max_probability": [
+    0.79964,
+    0.79341,
+    0.7817,
+    0.77489
+   ],
+   "possible_gain_pp": 5.5773,
+   "errors_recovered": 9.0046,
+   "correct_lost": 10.7794,
+   "accuracy": [
+    42.8819,
+    43.4896,
+    43.7283,
+    43.4028
+   ]
+  },
+  "v1": {
+   "any_changed": 9.5052,
+   "ever_correct": 40.8203,
+   "choice_same": 90.4948,
+   "rescued": 2.8429,
+   "harmed": 2.9297,
+   "changed_count": [
+    203,
+    121,
+    114
+   ],
+   "max_probability": [
+    0.4032,
+    0.42084,
+    0.43152,
+    0.43833
+   ],
+   "possible_gain_pp": 2.8646,
+   "errors_recovered": 4.582,
+   "correct_lost": 7.7187,
+   "accuracy": [
+    37.9557,
+    37.8689,
+    37.8472,
+    37.8689
+   ],
+   "update_rms": [
+    0.2261900007724762,
+    0.16235999763011932,
+    0.13366000354290009,
+    0.11638999730348587
+   ]
+  },
+  "res": {
+   "any_changed": 2.9514,
+   "ever_correct": 46.1589,
+   "choice_same": 97.0703,
+   "rescued": 0.8247,
+   "harmed": 0.9983,
+   "changed_count": [
+    29,
+    44,
+    63
+   ],
+   "max_probability": [
+    0.44753,
+    0.44795,
+    0.4488,
+    0.44968
+   ],
+   "possible_gain_pp": 0.8247,
+   "errors_recovered": 1.5085,
+   "correct_lost": 2.202,
+   "accuracy": [
+    45.3342,
+    45.1823,
+    45.0521,
+    45.1606
+   ],
+   "update_rms": [
+    0.3125300109386444,
+    0.2269199937582016,
+    0.18612000346183777,
+    0.16106000542640686
+   ]
+  },
+  "pc": {
+   "any_changed": 4.2752,
+   "ever_correct": 46.441,
+   "choice_same": 95.7899,
+   "rescued": 0.9766,
+   "harmed": 1.3238,
+   "changed_count": [
+    89,
+    57,
+    51
+   ],
+   "max_probability": [
+    0.45019,
+    0.45138,
+    0.45286,
+    0.45421
+   ],
+   "possible_gain_pp": 1.02,
+   "errors_recovered": 1.7893,
+   "correct_lost": 2.9145,
+   "accuracy": [
+    45.421,
+    45.2908,
+    45.204,
+    45.0738
+   ],
+   "update_rms": [
+    0.3415699899196625,
+    0.2524400055408478,
+    0.20724999904632568,
+    0.178849995136261
+   ],
+   "evidence_mse": [
+    0.8537300229072571,
+    0.8304399847984314,
+    0.8252699971199036,
+    0.8250100016593933
+   ],
+   "mse_declines_pct": 89.2795,
+   "mse_change_by_transition": {
+    "rescued": {
+     "count": 45,
+     "mean": -0.02326
+    },
+    "harmed": {
+     "count": 61,
+     "mean": -0.03623
+    },
+    "correct": {
+     "count": 2032,
+     "mean": -0.02832
+    },
+    "incorrect": {
+     "count": 2470,
+     "mean": -0.02896
+    }
+   }
+  },
+  "belief": {
+   "any_changed": 1.7795,
+   "ever_correct": 45.0738,
+   "choice_same": 98.2205,
+   "rescued": 0.434,
+   "harmed": 0.4557,
+   "changed_count": [
+    4,
+    71,
+    7
+   ],
+   "max_probability": [
+    0.47232,
+    0.47242,
+    0.47258,
+    0.47278
+   ],
+   "possible_gain_pp": 0.4557,
+   "errors_recovered": 0.7837,
+   "correct_lost": 1.0214,
+   "accuracy": [
+    44.6181,
+    44.553,
+    44.553,
+    44.5964
+   ],
+   "update_rms": [
+    0.2697199881076813,
+    0.2698900103569031,
+    0.2667500078678131,
+    0.2624799907207489
+   ],
+   "max_probability_shift": [
+    0.005880000069737434,
+    0.0033199999015778303,
+    0.002259999979287386,
+    0.0017099999822676182
+   ]
+  }
+ },
+ "ceval": {
+  "inner": {
+   "any_changed": 18.5567,
+   "ever_correct": 50.5155,
+   "choice_same": 82.4742,
+   "rescued": 5.1546,
+   "harmed": 5.4983,
+   "changed_count": [
+    15,
+    18,
+    21
+   ],
+   "max_probability": [
+    0.80322,
+    0.78754,
+    0.76653,
+    0.75835
+   ],
+   "possible_gain_pp": 5.1546,
+   "errors_recovered": 9.434,
+   "correct_lost": 12.1212,
+   "accuracy": [
+    45.3608,
+    43.9863,
+    44.6735,
+    45.0172
+   ]
+  },
+  "v1": {
+   "any_changed": 8.9347,
+   "ever_correct": 38.8316,
+   "choice_same": 91.0653,
+   "rescued": 2.7491,
+   "harmed": 2.0619,
+   "changed_count": [
+    13,
+    5,
+    8
+   ],
+   "max_probability": [
+    0.399,
+    0.41642,
+    0.42636,
+    0.43225
+   ],
+   "possible_gain_pp": 2.7491,
+   "errors_recovered": 4.3011,
+   "correct_lost": 5.7143,
+   "accuracy": [
+    36.0825,
+    35.3952,
+    35.7388,
+    36.7698
+   ],
+   "update_rms": [
+    0.23910999298095703,
+    0.17414000630378723,
+    0.14443999528884888,
+    0.12633000314235687
+   ]
+  },
+  "res": {
+   "any_changed": 3.7801,
+   "ever_correct": 44.6735,
+   "choice_same": 96.2199,
+   "rescued": 1.0309,
+   "harmed": 1.0309,
+   "changed_count": [
+    4,
+    1,
+    6
+   ],
+   "max_probability": [
+    0.46475,
+    0.46608,
+    0.46763,
+    0.46908
+   ],
+   "possible_gain_pp": 1.0309,
+   "errors_recovered": 1.8293,
+   "correct_lost": 2.3622,
+   "accuracy": [
+    43.6426,
+    43.6426,
+    43.9863,
+    43.6426
+   ],
+   "update_rms": [
+    0.3421899974346161,
+    0.25022000074386597,
+    0.2049199938774109,
+    0.1767899990081787
+   ]
+  },
+  "pc": {
+   "any_changed": 5.8419,
+   "ever_correct": 44.6735,
+   "choice_same": 94.5017,
+   "rescued": 0.3436,
+   "harmed": 1.7182,
+   "changed_count": [
+    9,
+    5,
+    3
+   ],
+   "max_probability": [
+    0.46601,
+    0.46745,
+    0.46914,
+    0.47061
+   ],
+   "possible_gain_pp": 0.3436,
+   "errors_recovered": 0.6173,
+   "correct_lost": 3.876,
+   "accuracy": [
+    44.3299,
+    43.6426,
+    42.9553,
+    42.9553
+   ],
+   "update_rms": [
+    0.34777000546455383,
+    0.2593599855899811,
+    0.2132200002670288,
+    0.18390999734401703
+   ],
+   "evidence_mse": [
+    0.9027799963951111,
+    0.8811799883842468,
+    0.8761900067329407,
+    0.875789999961853
+   ],
+   "mse_declines_pct": 82.1306,
+   "mse_change_by_transition": {
+    "rescued": {
+     "count": 1,
+     "mean": -0.02226
+    },
+    "harmed": {
+     "count": 5,
+     "mean": -0.03032
+    },
+    "correct": {
+     "count": 124,
+     "mean": -0.02541
+    },
+    "incorrect": {
+     "count": 161,
+     "mean": -0.02813
+    }
+   }
+  },
+  "belief": {
+   "any_changed": 0.6873,
+   "ever_correct": 42.6117,
+   "choice_same": 99.3127,
+   "rescued": 0.3436,
+   "harmed": 0.0,
+   "changed_count": [
+    0,
+    2,
+    0
+   ],
+   "max_probability": [
+    0.49226,
+    0.49228,
+    0.49237,
+    0.49243
+   ],
+   "possible_gain_pp": 0.3436,
+   "errors_recovered": 0.5952,
+   "correct_lost": 0.0,
+   "accuracy": [
+    42.268,
+    42.6117,
+    42.6117,
+    42.6117
+   ],
+   "update_rms": [
+    0.29905998706817627,
+    0.2995400130748749,
+    0.2945300042629242,
+    0.28777000308036804
+   ],
+   "max_probability_shift": [
+    0.003719999920576811,
+    0.001979999942705035,
+    0.0013000000035390258,
+    0.0009699999936856329
+   ]
+  }
+ }
+}

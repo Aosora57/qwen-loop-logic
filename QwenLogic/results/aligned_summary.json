@@ -1,0 +1,362 @@
+{
+  "dev": {
+    "scores": {
+      "raw4": {
+        "mean_pct": 46.159,
+        "n_correct": [
+          721
+        ]
+      },
+      "compare1": {
+        "mean_pct": 48.506,
+        "n_correct": [
+          766,
+          752,
+          755
+        ]
+      },
+      "compare3": {
+        "mean_pct": 47.973,
+        "n_correct": [
+          743,
+          762,
+          743
+        ]
+      },
+      "aligned1": {
+        "mean_pct": 50.448,
+        "n_correct": [
+          787,
+          796,
+          781
+        ]
+      },
+      "aligned3": {
+        "mean_pct": 50.768,
+        "n_correct": [
+          788,
+          802,
+          789
+        ]
+      }
+    },
+    "diffs": {
+      "aligned3 vs raw4": {
+        "pp": 4.609,
+        "ci95": [
+          2.385,
+          6.761
+        ]
+      },
+      "aligned3 vs aligned1": {
+        "pp": 0.32,
+        "ci95": [
+          -0.811,
+          1.384
+        ]
+      },
+      "aligned3 vs compare3": {
+        "pp": 2.796,
+        "ci95": [
+          1.468,
+          4.162
+        ]
+      },
+      "compare3 vs raw4": {
+        "pp": 1.814,
+        "ci95": [
+          -0.3,
+          3.927
+        ]
+      }
+    }
+  },
+  "test": {
+    "scores": {
+      "raw4": {
+        "mean_pct": 43.789,
+        "n_correct": [
+          698
+        ]
+      },
+      "compare1": {
+        "mean_pct": 47.449,
+        "n_correct": [
+          776,
+          752,
+          741
+        ]
+      },
+      "compare3": {
+        "mean_pct": 48.473,
+        "n_correct": [
+          804,
+          768,
+          746
+        ]
+      },
+      "aligned1": {
+        "mean_pct": 50.816,
+        "n_correct": [
+          815,
+          820,
+          795
+        ]
+      },
+      "aligned3": {
+        "mean_pct": 49.749,
+        "n_correct": [
+          784,
+          811,
+          784
+        ]
+      }
+    },
+    "diffs": {
+      "aligned3 vs raw4": {
+        "pp": 5.96,
+        "ci95": [
+          3.839,
+          8.067
+        ]
+      },
+      "aligned3 vs aligned1": {
+        "pp": -1.066,
+        "ci95": [
+          -2.172,
+          0.063
+        ]
+      },
+      "aligned3 vs compare3": {
+        "pp": 1.276,
+        "ci95": [
+          -0.167,
+          2.693
+        ]
+      },
+      "compare3 vs raw4": {
+        "pp": 4.684,
+        "ci95": [
+          2.548,
+          6.763
+        ]
+      }
+    }
+  },
+  "exam": {
+    "scores": {
+      "raw4": {
+        "mean_pct": 30.0,
+        "n_correct": [
+          12
+        ]
+      },
+      "compare1": {
+        "mean_pct": 29.167,
+        "n_correct": [
+          10,
+          13,
+          12
+        ]
+      },
+      "compare3": {
+        "mean_pct": 32.5,
+        "n_correct": [
+          14,
+          10,
+          15
+        ]
+      },
+      "aligned1": {
+        "mean_pct": 30.0,
+        "n_correct": [
+          9,
+          11,
+          16
+        ]
+      },
+      "aligned3": {
+        "mean_pct": 30.0,
+        "n_correct": [
+          10,
+          14,
+          12
+        ]
+      }
+    },
+    "diffs": {
+      "aligned3 vs raw4": {
+        "pp": -0.0,
+        "ci95": [
+          -11.364,
+          12.963
+        ]
+      },
+      "aligned3 vs aligned1": {
+        "pp": -0.0,
+        "ci95": [
+          -6.667,
+          7.143
+        ]
+      },
+      "aligned3 vs compare3": {
+        "pp": -2.5,
+        "ci95": [
+          -12.121,
+          7.292
+        ]
+      },
+      "compare3 vs raw4": {
+        "pp": 2.5,
+        "ci95": [
+          -11.111,
+          17.857
+        ]
+      }
+    }
+  },
+  "extra": {
+    "scores": {
+      "raw4": {
+        "mean_pct": 35.849,
+        "n_correct": [
+          19
+        ]
+      },
+      "compare1": {
+        "mean_pct": 45.283,
+        "n_correct": [
+          27,
+          24,
+          21
+        ]
+      },
+      "compare3": {
+        "mean_pct": 43.396,
+        "n_correct": [
+          24,
+          24,
+          21
+        ]
+      },
+      "aligned1": {
+        "mean_pct": 45.912,
+        "n_correct": [
+          23,
+          23,
+          27
+        ]
+      },
+      "aligned3": {
+        "mean_pct": 47.17,
+        "n_correct": [
+          28,
+          21,
+          26
+        ]
+      }
+    },
+    "diffs": {
+      "aligned3 vs raw4": {
+        "pp": 11.321,
+        "ci95": [
+          -3.404,
+          25.121
+        ]
+      },
+      "aligned3 vs aligned1": {
+        "pp": 1.258,
+        "ci95": [
+          -4.403,
+          6.557
+        ]
+      },
+      "aligned3 vs compare3": {
+        "pp": 3.774,
+        "ci95": [
+          -4.762,
+          11.321
+        ]
+      },
+      "compare3 vs raw4": {
+        "pp": 7.547,
+        "ci95": [
+          -5.034,
+          20.408
+        ]
+      }
+    }
+  },
+  "national": {
+    "scores": {
+      "raw4": {
+        "mean_pct": 33.333,
+        "n_correct": [
+          31
+        ]
+      },
+      "compare1": {
+        "mean_pct": 38.351,
+        "n_correct": [
+          37,
+          37,
+          33
+        ]
+      },
+      "compare3": {
+        "mean_pct": 38.71,
+        "n_correct": [
+          38,
+          34,
+          36
+        ]
+      },
+      "aligned1": {
+        "mean_pct": 39.068,
+        "n_correct": [
+          32,
+          34,
+          43
+        ]
+      },
+      "aligned3": {
+        "mean_pct": 39.785,
+        "n_correct": [
+          38,
+          35,
+          38
+        ]
+      }
+    },
+    "diffs": {
+      "aligned3 vs raw4": {
+        "pp": 6.452,
+        "ci95": [
+          -3.226,
+          16.461
+        ]
+      },
+      "aligned3 vs aligned1": {
+        "pp": 0.717,
+        "ci95": [
+          -3.704,
+          4.893
+        ]
+      },
+      "aligned3 vs compare3": {
+        "pp": 1.075,
+        "ci95": [
+          -5.243,
+          7.527
+        ]
+      },
+      "compare3 vs raw4": {
+        "pp": 5.376,
+        "ci95": [
+          -3.704,
+          15.054
+        ]
+      }
+    }
+  }
+}

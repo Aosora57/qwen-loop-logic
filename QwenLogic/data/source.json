@@ -1,0 +1,20 @@
+{
+  "source": "https://raw.githubusercontent.com/csitfun/LogiQA2.0_Chinese/6b85c9fc3e9de92c6f158e41b292337ef8a70ad9",
+  "files": [
+    {
+      "file": "train_zh.txt",
+      "bytes": 9581270,
+      "sha256": "d87a15811cda64cb021d43cb9bc1d282424a8dfb8e35e6a7f6d6a0b36b38a54e"
+    },
+    {
+      "file": "dev_zh.txt",
+      "bytes": 1202597,
+      "sha256": "a72a23160c9e12e15ea8c13e57af5032a7c37157573ebdd7e7c8e0ad34aef780"
+    },
+    {
+      "file": "test_zh.txt",
+      "bytes": 1182510,
+      "sha256": "7a8db83ccb3ebdc8d5b3886fd0ad9346c7e565722d2d592987b24dd57f251853"
+    }
+  ]
+}

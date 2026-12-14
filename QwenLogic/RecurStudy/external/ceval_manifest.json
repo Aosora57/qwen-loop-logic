@@ -1,0 +1,38 @@
+{
+ "civil_servant": {
+  "n": 47,
+  "kept": 42,
+  "excluded": [
+   13,
+   20,
+   27,
+   29,
+   45
+  ],
+  "url": "https://huggingface.co/datasets/ceval/ceval-exam/resolve/617524a00b307ff6f9933702f724131fe12ca7ce/civil_servant/val-00000-of-00001.parquet",
+  "sha256": "7018958b189d8018836d990b139b5bc30d778ce572091f4f213ab0b7f9053e59"
+ },
+ "logic": {
+  "n": 22,
+  "kept": 22,
+  "excluded": [],
+  "url": "https://huggingface.co/datasets/ceval/ceval-exam/resolve/617524a00b307ff6f9933702f724131fe12ca7ce/logic/val-00000-of-00001.parquet",
+  "sha256": "e6729770934549cd4d038a6c7ae9a1448728237a262e30db87225c775aaddd05"
+ },
+ "discrete_mathematics": {
+  "n": 16,
+  "kept": 15,
+  "excluded": [
+   10
+  ],
+  "url": "https://huggingface.co/datasets/ceval/ceval-exam/resolve/617524a00b307ff6f9933702f724131fe12ca7ce/discrete_mathematics/val-00000-of-00001.parquet",
+  "sha256": "7e04bdff838a745ff7118e47070ddca409fea61fe130672577945656dd9e2903"
+ },
+ "high_school_mathematics": {
+  "n": 18,
+  "kept": 18,
+  "excluded": [],
+  "url": "https://huggingface.co/datasets/ceval/ceval-exam/resolve/617524a00b307ff6f9933702f724131fe12ca7ce/high_school_mathematics/val-00000-of-00001.parquet",
+  "sha256": "d0d33970cb39b68d63cbdcd708099825d04118562c8d940f46805b527907d9a3"
+ }
+}

@@ -1,0 +1,44 @@
+{
+  "model": "tail1-s43",
+  "seed": 43,
+  "passes": 1,
+  "rank": 16,
+  "alpha": 0.35,
+  "lr": 0.00028,
+  "trainable": 589824,
+  "selected_epoch": 1,
+  "pretrain": {
+    "n": 1562,
+    "correct": 606,
+    "acc": 0.387964,
+    "loss": 2.65984
+  },
+  "dev": [
+    {
+      "n": 1562,
+      "correct": 676,
+      "acc": 0.432779,
+      "loss": 1.26863,
+      "epoch": 1,
+      "elapsed": 11.0
+    },
+    {
+      "n": 1562,
+      "correct": 662,
+      "acc": 0.423816,
+      "loss": 1.254379,
+      "epoch": 2,
+      "elapsed": 23.62
+    },
+    {
+      "n": 1562,
+      "correct": 667,
+      "acc": 0.427017,
+      "loss": 1.250282,
+      "epoch": 3,
+      "elapsed": 37.03
+    }
+  ],
+  "base_max_diff": 0.0,
+  "peak_gib": 9.86
+}

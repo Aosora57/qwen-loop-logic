@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>同一份千问权重，多算几遍能改对吗？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f5;color:#162e39;font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif}
+:root{--dim:#516975;--sea:#006956;--mint:#e6f6ee;--rule:#d7e2e3;--amber:#ae512c}
+main,header>div{max-width:1250px;margin:auto;padding:0 24px}header{background:#0d3038;color:white;padding:22px 0}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:1px}h2{font-size:18px}.small,footer{color:var(--dim);font-size:13px}.over{font:12px/2 Consolas,monospace;color:#98d9c4;letter-spacing:2px}.flex,nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.spread{justify-content:space-between}.flag{border:1px solid #47737b;color:#d0e8e9;font-size:13px;padding:5px 12px;border-radius:7px}
+nav{padding:18px 0 14px}select,button{font:14px/1.6 inherit;font-family:inherit;cursor:pointer;border:1px solid #bfd0d4;border-radius:7px;background:#fff;padding:8px 11px;color:inherit;max-width:100%}button:hover,select:hover,button.active{border-color:#168873;background:var(--mint);color:var(--sea)}button:focus-visible,select:focus-visible{outline:2px solid #ca9328}.spacer{flex:1}label{font-size:14px;color:var(--dim)}
+.box{background:white;border:1px solid var(--rule);border-radius:14px;padding:20px 23px;margin-bottom:15px;min-width:0}.flow{background:#e0ede9;border-radius:10px;padding:12px 20px;color:#1b443f;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px;margin-bottom:14px}.flow b{color:#005d50}
+.cols{display:grid;grid-template-columns:1.55fr 1fr;gap:15px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:4px 0 14px}.metrics>div{border-radius:10px;background:#fff;border:1px solid var(--rule);padding:14px 18px}.metrics>div:last-child{background:var(--mint);border-color:#bcdace}.num,.metrics b,.game b{font-variant-numeric:tabular-nums;font-family:Consolas,monospace}.metrics b{display:block;font-size:28px;line-height:1.3}.metrics span{font-size:13px;color:var(--dim)}.sea{color:var(--sea)}.amber{color:var(--amber)}svg{display:block;width:100%;margin:12px auto 0;overflow:visible}svg text{font:13px Consolas,monospace}svg .dot{font-weight:bold}.eight{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.eight button{padding:6px 0;text-align:center;min-width:0}.note{font-size:14px;line-height:1.7;margin-top:12px;border-left:3px solid #127660;background:#f3faf6;padding:9px 13px}.line{padding:10px 0;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #e2e9eb}.line strong{font:700 19px Consolas,monospace}.line input{flex:1;min-width:85px;accent-color:#086b5d}.name{font-size:13px;color:#46606b}.hint{margin-top:12px}.qgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;margin-top:16px}.question{white-space:pre-wrap}.options p{display:flex;gap:12px;margin-top:8px;padding:7px 11px;background:#f3f6f6;border-radius:7px}.options p.yes{background:var(--mint);color:var(--sea)}.game{margin:12px 0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}.game div{text-align:center;padding:6px 0;border:1px solid var(--rule);border-radius:8px}.game .chosen{background:#e0f3ee;border-color:#1e8074}.game b{font-size:22px;display:block}.game small{font:12px Consolas,monospace}.game .late{border-style:dashed;color:#78909b;background:#f5f8fa}.game .late b{opacity:.77}footer{margin:12px 0 25px}a{color:var(--sea)}[hidden]{display:none!important}
+@media(max-width:925px){.cols,.qgrid{grid-template-columns:1fr;gap:0}.qgrid{gap:16px}.metrics{grid-template-columns:repeat(2,1fr)}.flag,.spacer{display:none}}
+@media(max-width:560px){main,header>div{padding:0 11px}h1{font-size:20px}.box{padding:13px}.flow{font-size:12px}.metrics>div{padding:8px 10px}.metrics b{font-size:23px}.metrics span{font-size:12px}nav{gap:6px}.eight,.game{grid-template-columns:repeat(4,1fr)}.scroll{overflow-x:auto}svg{min-width:520px}label{display:flex;flex-direction:column;max-width:100%}.line input{max-width:45%}}
+</style></head>
+<body><header><div class="flex spread"><div><div class="over">QWEN3 · 0.6B　/　RECURRENT DEPTH LAB</div><h1>同一份千问权重，多算几遍能改对吗？</h1></div><span class="flag">RTX 5090 实测回放　·　种子 42</span></div></header>
+<main>
+<nav><label>评估集　<select id="data"><option value="test">LogiQA 2.0 中文</option><option value="national">国考逻辑判断</option><option value="mtr">MTR-QA 全部抽样</option><option value="mtr_logic">MTR-QA 逻辑</option><option value="mtr_math">MTR-QA 数理</option><option value="mtr_semantic">MTR-QA 语义</option><option value="ceval">C-Eval 四科</option></select></label>
+<label>训练方式　<select id="model"><option value="locked">冻结同一份 LoRA，只训练记忆和注入</option><option value="lma">LoRA 与记忆联合训练</option><option value="full_lma">全参数与记忆联合训练</option></select></label><div class="spacer"></div><span id="sample" class="small"></span></nav>
+<div class="flow"><div>中文原题　→　第 1–11 层　→　<b>第 12–14 层 × R</b>　→　第 15–28 层　→　A / B / C / D</div><span>每个词读取本层最近三遍的记录</span></div>
+<section class="metrics" id="metrics"></section>
+<div class="cols">
+<section class="box"><div class="flex spread"><h2>固定遍数的正确率</h2><span class="small">纵轴按数据缩放　·　%</span></div>
+<div id="graph" class="scroll"></div>
+<div class="eight" id="loops"></div><div id="trade" class="note"></div>
+</section>
+<section class="box"><h2>用当前状态判断是否继续</h2>
+<div class="line"><select id="policy" aria-label="停止策略"><option value="linear1">隐状态停止头</option><option value="pc1">隐状态 + 证据预测误差</option></select><button id="restore">恢复开发集值</button></div>
+<div class="line"><label for="cut">继续阈值</label><input type="range" id="cut" min="0" max="100"><strong id="threshold"></strong></div>
+<div class="line"><span class="name">实际平均遍数</span><strong id="mean"></strong></div>
+<div class="line"><span class="name">第一遍即停止的题目</span><strong id="first"></strong></div>
+<div class="line"><span class="name">事后八遍内至少答对一次</span><strong id="oracle"></strong></div>
+<p class="small hint" id="rule"></p></section></div>
+<section class="box"><div class="flex spread"><h2>国考真题对照</h2><div class="flex"><select id="category" aria-label="案例筛选"><option value="all">全部 93 题</option><option value="up">先错后对</option><option value="down">先对后错</option><option value="wrong">始终选错同一项</option></select><select id="case" aria-label="选择真题"></select><button id="next">下一题 →</button></div></div>
+<div class="qgrid"><div><p id="text" class="question"></p><b id="question"></b><div class="options" id="opts"></div></div>
+<div><div class="flex spread"><b id="gold"></b><a id="source" target="_blank" rel="noreferrer">题目来源 ↗</a></div>
+<div id="path" class="game"></div><div class="note" id="explain"></div><p class="small hint">底行数字为停止头预测的继续概率。低于阈值即退出，最多 8 遍。虚线是退出后额外记录的结果，只用于诊断。参考答案只用于事后对照。</p></div></div></section>
+<footer>这是单次训练的真实轨迹回放。正文中的三种子均值另见 README.md。选择不同阈值只改变演示，不会更新正式评测。MTR-QA 为 Wang Qiang 等人发布的 V1 数据，经去重抽样，采用 CC BY-SA 4.0。C-Eval 使用公开验证集。</footer>
+</main><script>
+const pack=__PACK__;
+
+const $=s=>document.getElementById(s);
+const el=(name,txt,cl='')=>{const x=document.createElement(name);x.textContent=txt;x.className=cl;return x}
+const letters='ABCD',fmt=x=>x.toFixed(2)+'%',count=(xs,f)=>xs.reduce((s,x,i)=>s+Number(f(x,i)),0);
+const model=()=>$('model').value, policy=()=>$('policy').value, config=()=>pack.config[model()].rules[policy()], tag=()=>policy().slice(0,-1);
+const stop=(p)=>{if(fallback)return config().fallback-1;let k=p.findIndex(v=>v<Number($('cut').value)/100);return k<0?7:k}
+let selected=1,fallback=false;
+const summary=(group,which,t=0)=>count(group.model[which].pred,(s,i)=>s[t]===group.gold[i])/group.n*100;
+function chart(v){
+ const n=v.length,W=640,H=187,mx=Math.ceil(Math.max(...v)+.7),mn=Math.floor(Math.min(...v)-.6),x=i=>52+(W-88)*i/(n-1),y=a=>H-17-(H-51)*(a-mn)/(mx-mn);
+ let h='<svg role="img" aria-label="第一至第八遍正确率 '+v.map(fmt).join('、')+'" viewBox="0 0 '+W+' '+H+'">';
+ for(let i=0;i<=3;i++){const a=mn+(mx-mn)*i/3;h+='<path d="M40 '+y(a)+' H625" stroke="#e1e7ea"/><text x="0" y="'+(y(a)+4)+'" fill="#59737e">'+a.toFixed(1)+'</text>'}
+ h+='<path d="M'+x(selected)+' 12 V176" stroke="#65ad95" stroke-dasharray="4 3"/><polyline fill="none" stroke="#078671" stroke-width="3" points="'+v.map((a,i)=>x(i)+','+y(a)).join(' ')+'"/>';
+ for(let i=0;i<n;i++)h+='<circle cx="'+x(i)+'" cy="'+y(v[i])+'" r="'+(i===selected?6:4)+'" fill="#077663" stroke="white" stroke-width="1.5"/><text text-anchor="middle" class="dot" x="'+x(i)+'" y="'+(y(v[i])-14)+'" fill="#16333b">'+v[i].toFixed(2)+'</text>';
+ $('graph').innerHTML=h+'</svg>';
+ $('loops').replaceChildren();
+ for(let j=0;j<8;j++){const b=el('button','第 '+(j+1)+' 遍',selected===j?'active':'');b.onclick=()=>{selected=j;draw()};$('loops').append(b)}
+}
+function draw(){
+ const d=pack.groups[$('data').value],a=d.model[model()],gold=d.gold;
+ const v=Array.from({length:8},(_,i)=>summary(d,model(),i));
+ const exit=a[tag()].map(stop);const right=count(a.pred,(t,i)=>t[exit[i]]===gold[i]);
+ const final=right/d.n*100, m=$('metrics');m.replaceChildren();
+ for(const [t,p] of [['独立 LoRA 单遍',summary(d,'prior')],['独立全参单遍',summary(d,'full')],['当前模型第 '+(selected+1)+' 遍',v[selected]],['按停止规则退出',final]]){
+  const box=el('div','');box.append(el('span',t),el('b',fmt(p)));m.append(box)
+ }
+ chart(v);$('sample').textContent=d.n.toLocaleString()+' 题　·　种子 42';
+ const improve=count(a.pred,(s,i)=>s[0]!==gold[i]&&s[selected]===gold[i]),worse=count(a.pred,(s,i)=>s[0]===gold[i]&&s[selected]!==gold[i]);
+ $('trade').replaceChildren(el('span','相对本模型第一遍，'),el('b','改对 '+improve+' 题','sea'),el('span','，'),el('b','改错 '+worse+' 题','amber'),el('span','，净变化 '+(improve>worse?'+':'')+(improve-worse)+' 题。'));
+ $('threshold').textContent=fallback?'固定':Number($('cut').value)+'%';
+ $('mean').textContent=(1+exit.reduce((a,b)=>a+b,0)/d.n).toFixed(2);
+ $('first').textContent=exit.filter(n=>n===0).length+' / '+d.n;
+ $('oracle').textContent=fmt(count(a.pred,(s,i)=>s.includes(gold[i]))/d.n*100);
+ const current=fallback?'本策略已回退到开发集固定出口。':Math.abs(Number($('cut').value)/100-config().cut)<.00001?'当前为开发集阈值。':'当前为手动阈值，仅作演示。';
+ $('rule').textContent=current+'继续概率低于阈值时停止。最后一行使用了参考答案，只表示这八遍具有多大的选对空间。';
+ exam()
+}
+function exam(){
+ const d=pack.groups.national,a=d.model[model()],i=Number($('case').value);
+ const r=pack.cases[i],v=a.pred[i],q=a[tag()][i],b=stop(q),key=letters[r.answer];
+ $('text').textContent=r.text;$('question').textContent=r.question;$('source').href=r.source;$('gold').textContent='题库答案　'+key;
+ $('opts').replaceChildren();
+ r.options.forEach((s,k)=>{const l=el('p','',r.answer===k?'yes':'');l.append(el('b',letters[k]),el('span',s));$('opts').append(l)});
+ $('path').replaceChildren();
+ for(let j=0;j<8;j++){
+ const x=el('div','',j===b?'chosen':j>b?'late':'');
+ x.append(el('small','R'+(j+1)),el('b',v[j],v[j]===key?'sea':'amber'),el('small',Math.round(100*q[j])+'%'));$('path').append(x)
+ }
+ const why=v[b]===key?'与参考答案一致。':v.slice(b+1).includes(key)?'更晚的遍数有机会改对。':v.slice(0,b).includes(key)?'更早的遍数曾选对。':'本次退出选错。';
+ $('explain').textContent='第 '+(b+1)+' 遍退出，选 '+v[b]+'。'+why
+}
+function examples(){
+ const d=pack.groups.national;
+ const v=d.model[model()].pred;
+ const filters={all:[],up:[],down:[],wrong:[]};
+ v.forEach((s,i)=>{const k=d.gold[i];filters.all.push(i);if(s[0]!==k&&s.includes(k))filters.up.push(i);if(s[0]===k&&[...s].some(x=>x!==k))filters.down.push(i);if(s[0]!==k&&new Set(s).size===1)filters.wrong.push(i)});
+ for(const o of $('category').options)o.disabled=!filters[o.value].length;
+ if(!filters[$('category').value].length)$('category').value='all';
+ const list=filters[$('category').value];
+ $('case').replaceChildren(...list.map(i=>new Option(pack.cases[i].example_id,i)));
+ $('next').disabled=list.length<2;
+}
+function reset(){
+ const r=config();fallback=r.fallback!=null;$('cut').value=fallback?50:Math.round(100*r.cut);draw()
+}
+$('case').onchange=exam;$('next').onclick=()=>{$('case').selectedIndex=($('case').selectedIndex+1)%$('case').length;exam()};
+$('category').onchange=()=>{examples();exam()};
+$('data').onchange=draw;$('model').onchange=()=>{examples();reset()};$('policy').onchange=reset;$('restore').onclick=reset;
+$('cut').oninput=()=>{fallback=false;draw()};
+for(const o of [...$('model').options])if(!pack.groups.test.model[o.value]?.linear)o.remove();
+$('category').value='up';examples();reset()
+</script></body></html>

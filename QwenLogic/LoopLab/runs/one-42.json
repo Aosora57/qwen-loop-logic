@@ -1,0 +1,75 @@
+{
+ "method": "one",
+ "seed": 42,
+ "updates": 801,
+ "params": 596049920,
+ "max_initial_diff": 0.0,
+ "train_tokens": 2492412,
+ "dev_depth": 1,
+ "history": [
+  {
+   "epoch": 1,
+   "depth_hist": [
+    0,
+    267,
+    0,
+    0,
+    0
+   ],
+   "layer_tokens": 69983900,
+   "loss": 1.3927796225569025,
+   "dev": {
+    "correct": 936,
+    "n": 1562,
+    "pct": 59.9232,
+    "nll": 1.002764,
+    "brier": 0.529362
+   },
+   "seconds": 84.411,
+   "peak": 22.507
+  },
+  {
+   "epoch": 2,
+   "depth_hist": [
+    0,
+    267,
+    0,
+    0,
+    0
+   ],
+   "layer_tokens": 69983900,
+   "loss": 0.47059766494773625,
+   "dev": {
+    "correct": 979,
+    "n": 1562,
+    "pct": 62.6761,
+    "nll": 1.198614,
+    "brier": 0.560232
+   },
+   "seconds": 83.333,
+   "peak": 22.509
+  },
+  {
+   "epoch": 3,
+   "depth_hist": [
+    0,
+    267,
+    0,
+    0,
+    0
+   ],
+   "layer_tokens": 69983900,
+   "loss": 0.1192157235099167,
+   "dev": {
+    "correct": 1003,
+    "n": 1562,
+    "pct": 64.2125,
+    "nll": 2.044744,
+    "brier": 0.64848
+   },
+   "seconds": 83.02,
+   "peak": 22.509
+  }
+ ],
+ "chosen": 3
+}

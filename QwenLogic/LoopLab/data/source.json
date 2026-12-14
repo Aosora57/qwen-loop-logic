@@ -1,0 +1,34 @@
+{
+ "source": "https://doi.org/10.57760/sciencedb.23774",
+ "md5": "6551c4f5324940b09f358684fd3f1577",
+ "license": "CC BY-SA 4.0",
+ "credit": "Wang Qiang, Jiang Chenglin, Ma Ning et al., MTR-QA, Science Data Bank, v1, 2025",
+ "changes": "discarded earlier test, deduplicated, filtered, partitioned; removed rationales",
+ "seed": 70139,
+ "previous_heldout": 1536,
+ "filtered": {
+  "exact": 3263,
+  "near": 722,
+  "choices": 924,
+  "bad_choices": 233,
+  "suspect": 16,
+  "multi": 1
+ },
+ "eligible_logic": 4570,
+ "eligible_semantic": 6995,
+ "fresh": {
+  "groups": {
+   "logic": 1024
+  },
+  "n": 1024,
+  "sha256": "bf3cae132729d13539ab277f8633005c99bc87b10ac948e177517a7602b20df9"
+ },
+ "aux": {
+  "groups": {
+   "logic": 3072,
+   "semantic": 2048
+  },
+  "n": 5120,
+  "sha256": "ae76316de22d00091d5ad5438aee91f21c012f8778186e5e1743845480e399e9"
+ }
+}

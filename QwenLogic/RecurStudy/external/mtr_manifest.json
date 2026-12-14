@@ -1,0 +1,38 @@
+{
+ "url": "https://doi.org/10.57760/sciencedb.23774",
+ "license": "CC BY-SA 4.0",
+ "credit": "Wang Qiang, Jiang Chenglin, Ma Ning et al., MTR-QA, Science Data Bank, v1, 2025",
+ "changes": "parsed, de-duplicated, sampled, rationales removed",
+ "md5": "6551c4f5324940b09f358684fd3f1577",
+ "rows": 24313,
+ "raw_categories": {
+  "逻辑推理": 8740,
+  "语义推理": 9105,
+  "数理推理": 2650,
+  "综合知识推理": 3818
+ },
+ "exclusions": {
+  "exact": 3263,
+  "near": 722,
+  "choices": 924,
+  "bad_choices": 233,
+  "suspect": 16,
+  "multi": 1
+ },
+ "candidates": {
+  "逻辑推理": 5598,
+  "语义推理": 7255,
+  "数理推理": 2483
+ },
+ "selected": {
+  "logic": 1024,
+  "math": 256,
+  "semantic": 256
+ },
+ "levels": {
+  "中级": 151,
+  "初级": 383,
+  "高级": 1002
+ },
+ "seed": 20261214
+}

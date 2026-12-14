@@ -1,0 +1,41 @@
+{
+ "fixed": 2,
+ "rules": {
+  "linear1": {
+   "floor": 1,
+   "cut": 0.62,
+   "dev_steps": 1.5678617157490398,
+   "dev_nll": 1.5627283259471931,
+   "dev_accuracy": 0.6075544174135723,
+   "fallback": null,
+   "train_continue_rate": 0.1162109375
+  },
+  "linear2": {
+   "floor": 2,
+   "cut": 0.86,
+   "dev_steps": 2.0,
+   "dev_nll": 1.7356345174078212,
+   "dev_accuracy": 0.6113956466069143,
+   "fallback": null,
+   "train_continue_rate": 0.1162109375
+  },
+  "pc1": {
+   "floor": 1,
+   "cut": 0.54,
+   "dev_steps": 2.704865556978233,
+   "dev_nll": 1.631684785767225,
+   "dev_accuracy": 0.6088348271446863,
+   "fallback": null,
+   "train_continue_rate": 0.1162109375
+  },
+  "pc2": {
+   "floor": 2,
+   "cut": 0.87,
+   "dev_steps": 2.0,
+   "dev_nll": 1.7356345174078212,
+   "dev_accuracy": 0.6113956466069143,
+   "fallback": null,
+   "train_continue_rate": 0.1162109375
+  }
+ }
+}

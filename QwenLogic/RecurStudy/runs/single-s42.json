@@ -1,0 +1,94 @@
+{
+ "method": "single",
+ "seed": 42,
+ "tunable": 5505024,
+ "initial_delta": 0.0,
+ "epochs": 3,
+ "token_budget": 7800,
+ "tokens": 2492412,
+ "optimizer": "fused AdamW with FP32 masters",
+ "rates": [
+  0.00028
+ ],
+ "steps": 267,
+ "history": [
+  {
+   "epoch": 1,
+   "seconds": 68.9835,
+   "tok_s": 36130,
+   "train_loss": 1.114520812302493,
+   "sampled": [
+    0,
+    267,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "dev_depth": 1,
+   "dev": {
+    "n": 1562,
+    "correct": 839,
+    "acc": 0.537132,
+    "loss": 1.091192
+   },
+   "peak_GiB": 13.482
+  },
+  {
+   "epoch": 2,
+   "seconds": 68.7102,
+   "tok_s": 36274,
+   "train_loss": 0.6017146306984433,
+   "sampled": [
+    0,
+    267,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "dev_depth": 1,
+   "dev": {
+    "n": 1562,
+    "correct": 943,
+    "acc": 0.603713,
+    "loss": 1.160519
+   },
+   "peak_GiB": 13.482
+  },
+  {
+   "epoch": 3,
+   "seconds": 68.8979,
+   "tok_s": 36175,
+   "train_loss": 0.20494546783104373,
+   "sampled": [
+    0,
+    267,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "dev_depth": 1,
+   "dev": {
+    "n": 1562,
+    "correct": 937,
+    "acc": 0.599872,
+    "loss": 1.573082
+   },
+   "peak_GiB": 13.482
+  }
+ ],
+ "gpu": "NVIDIA GeForce RTX 5090",
+ "torch": "2.11.0+cu128",
+ "chosen": 2
+}

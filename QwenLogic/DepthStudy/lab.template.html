@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>公考逻辑实验室 · 模型该在第几遍停下？</title>
+<style>
+:root{--ink:#172932;--muted:#516873;--line:#d5dfe2;--teal:#096959;--aqua:#d9f1e6;--rust:#a84625;--cream:#fcf0e6}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f2f5f5;font:15px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}header{background:#102c35;color:white}.wrap{max-width:1320px;margin:auto;padding:0 34px}header .wrap,.row,nav,.bar,.tag,.stats{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header .wrap,.spread{justify-content:space-between}header .wrap{padding-block:20px}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:.8px}h2{font-size:18px;line-height:1.5}.kicker{color:#8edbc3;letter-spacing:2px;font:600 12px/1.8 Consolas,monospace}.pill{font-size:13px;color:#cae1e4;border:1px solid #4b6871;padding:6px 12px;border-radius:6px}a{color:var(--teal);text-underline-offset:3px}button,select,textarea,input{font:inherit;color:inherit}button,select,textarea,input:not([type=range]){padding:7px 11px;border:1px solid #c6d2d6;border-radius:7px;background:white;max-width:100%}button,select{cursor:pointer;font-size:14px}button:hover,select:hover{border-color:#328879}button:disabled{opacity:.45;cursor:default}.solid{background:var(--teal);border-color:var(--teal);color:white}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #eaa83e;outline-offset:2px}
+nav{margin:19px 0 14px;gap:10px}.spacer{flex:auto}.grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:16px;align-items:start}.panel{border:1px solid var(--line);border-radius:14px;background:white;padding:22px 24px;min-width:0}.quiet,footer,.hint{color:var(--muted);font-size:13px}.muted{color:var(--muted)}.tag{font-size:13px;letter-spacing:.3px;font-weight:600;color:var(--teal)}#stem{white-space:pre-line;margin:18px 0 12px;font-family:"Microsoft YaHei",sans-serif;line-height:1.95;font-size:16px}#question{font-weight:700;font-size:16px}#choices{display:grid;gap:8px;margin:18px 0 16px}.choice{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;line-height:1.7}.choice span{display:inline-grid;place-items:center;min-width:25px;height:25px;border-radius:6px;background:#edf1f2;font:600 15px Consolas,monospace}.choice.correct{border-color:#86c7b1;background:#f1faf6}.correct span{color:white;background:var(--teal)}.choice.guess{border-color:#d8926f;background:#fffbf8}.choice p{overflow-wrap:anywhere}.num{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}.stats{border-radius:9px;background:#f1f6f6;padding:14px 16px;gap:4px;margin:16px 0 20px}.stats>div{flex:1;border-left:1px solid var(--line);padding-left:15px}.stats>div:first-child{border:0;padding-left:0}.stats b{display:block;font:700 24px/1.2 Consolas,monospace}.stats small{color:var(--muted);font-size:12px}.ok{color:var(--teal)}.bad{color:var(--rust)}.bar{gap:8px;font-size:13px}#cut{flex:1;min-width:65px;width:120px;accent-color:var(--teal)}.bar button{padding:4px 8px;font-size:12px}.track{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:14px 0 7px}.step{border:1px solid #d6e0e3;background:white;padding:7px 0;text-align:center;border-radius:8px;font:13px/1.45 Consolas,monospace}.step b{display:block;font-size:22px}.step em{font:12px/1.6 "Microsoft YaHei UI",sans-serif;display:block}.step.after{background:#f5f7f8}.step.probe{border-style:dashed}.step.stop{box-shadow:inset 0 0 0 1px var(--teal);border-color:var(--teal);background:var(--aqua)}.step.chosen em{font-weight:bold;text-decoration:underline;text-underline-offset:3px}.rule{font-size:14px;border-left:3px solid #389a80;padding:3px 10px;margin-top:14px}.prob{display:grid;grid-template-columns:17px auto 62px;gap:10px;align-items:center;font-size:13px;margin:5px 0}.prob>div{border-radius:5px;overflow:hidden;background:#eef2f3;height:9px}.prob span{display:block;background:#84a0ac;height:100%}.prob .top{background:#127966}.prob output{text-align:right}.divider{border-top:1px solid var(--line);margin:17px 0 12px}.summary{margin:16px 0 8px;display:flex;align-items:center;gap:20px;padding:15px 24px;flex-wrap:wrap}.summary strong{font-size:18px;font-family:Consolas,monospace;margin-left:8px}.summary span{font-size:13px;color:#405962}.summary .spacer{font-size:13px}footer{padding:4px 0 28px}dialog{border:none;border-radius:16px;padding:22px;color:inherit;max-width:min(94vw,650px);width:100%}dialog::backdrop{background:#102c3590}dialog textarea,dialog input{display:block;width:100%;margin:5px 0 8px;font-size:14px}dialog .hint{margin:10px 0}.error{color:var(--rust);font-size:14px}[hidden]{display:none!important}
+@media(max-width:990px){.grid{grid-template-columns:1fr}.wrap{padding:0 18px}header .wrap{padding-block:16px}.panel{padding:18px}.summary{gap:10px}.spacer{display:none}}
+@media(max-width:540px){.wrap{padding-inline:10px}h1{font-size:21px}.pill{display:none}.panel{padding:14px}nav{margin-top:12px;gap:7px}nav select,nav button{font-size:13px;padding:6px 7px}.track{grid-template-columns:repeat(4,minmax(0,1fr))}.stats{padding:12px 8px}.stats>div{padding-left:6px}.stats small{font-size:11px}.stats b{font-size:20px}.bar{gap:5px}.summary{margin-top:10px;gap:8px 13px}#stem{font-size:15px}.choice{padding:8px}.tag{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div><div class="kicker">QWEN3 · 0.6B　/　NLP LAB</div><h1>模型该在第几遍停下？</h1></div><div class="pill" id="mode">国考逻辑判断　·　93 题实测回放</div></div></header>
+<main class="wrap">
+<nav>
+<select id="model" aria-label="训练结构"><option value="joint">全 28 层 LoRA · 末 3 层循环</option><option value="loops">末 6 层 LoRA · 末 6 层循环</option></select>
+<select id="seed" aria-label="种子"><option value="0">种子 42</option><option value="1">种子 43</option><option value="2">种子 44</option></select>
+<select id="filter" aria-label="按前四遍变化筛选"><option value="all">全部题目</option><option value="up">第 1 → 4 遍改对</option><option value="down">第 1 → 4 遍改错</option><option value="stuck">前 4 遍始终选错同一项</option><option value="fix">单遍微调改对</option></select>
+<div class="spacer"></div>
+<button id="prev" aria-label="上一题">←</button><select id="pick" aria-label="题目"></select><button id="next" aria-label="下一题">→</button><button id="new" class="solid">输入新题</button>
+</nav>
+<div class="grid">
+<section class="panel"><div class="row spread"><div id="id" class="tag"></div><a id="src" target="_blank" rel="noopener noreferrer" class="quiet">题目来源 ↗</a></div>
+<p id="stem"></p><p id="question"></p><div id="choices"></div>
+<div class="row spread"><b id="gold"></b><div class="row"><button id="reveal">隐藏答案</button><button id="edit">修改这道题</button><button id="back" hidden>回到题库</button></div></div>
+<div class="divider"></div><div class="row"><b class="quiet">演示案例 · 种子 42</b><button id="late">提前停止，错过改对</button><button id="lost">继续计算，改对为错</button></div>
+<p class="hint" id="example" style="margin-top:10px"></p>
+</section>
+<section class="panel">
+<div class="row spread"><h2>同一题的三种选择</h2><span class="quiet" id="seedname"></span></div>
+<div class="stats"><div><small>原版千问</small><b id="raw"></b></div><div><small>全层单遍 LoRA</small><b id="tuned"></b></div><div><small>循环模型退出</small><b id="output"></b></div></div>
+<div class="row spread"><h2>逐遍选择</h2><span id="met" class="quiet"></span></div>
+<div class="track" id="steps"></div>
+<p class="quiet">点击任一遍查看得分。浅绿框标记退出点，虚线为超出训练深度的第 5 至 8 遍。退出后的结果仅用于分析。</p>
+<div class="divider"></div><div class="bar">
+<label for="cut">最小分差</label><input type="range" min="0" max="100" step="1" id="cut"><b id="val" class="num"></b><button id="reset">恢复验证值</button></div>
+<div id="rule" class="rule" aria-live="polite"></div>
+<div class="divider"></div><div class="row spread"><b id="focus"></b><span id="gap" class="quiet"></span></div><div id="probs"></div>
+</section>
+</div>
+<section class="panel summary" id="summary"></section>
+<footer>统计取当前种子的全部 93 道国考题，筛选只改变可浏览的题目。分数为四个选项内的 softmax，无法直接解释为答对概率。调整阈值仅用于演示，正式评估采用验证集阈值及三次训练的平均值。<br>回放采用固定批次的记录。使用 BF16 单题重算时，种子 42 的联合模型有 1 道题的退出答案不同，恰好是案例 2023-zf-103。</footer>
+</main>
+<dialog id="dlg"><form id="custom"><div class="row spread"><h2>输入中文原题</h2><button type="button" id="close">关闭</button></div>
+<p id="help" class="hint"></p>
+<label>题干<textarea id="ct" required rows="4" maxlength="2500"></textarea></label>
+<label>问句<input id="cq" required></label>
+<div id="co"></div><div class="row spread"><span id="error" class="error" role="alert"></span><button class="solid" id="send">提交推理</button></div>
+</form></dialog>
+<script>
+const dataset=__EXPERIMENT__;
+
+const $=id=>document.getElementById(id), abc='ABCD', all=dataset.items, online=location.protocol==='http:'&&location.hostname==='127.0.0.1';
+let index=0,custom=null,reveal=true,focusRound=null,list=[],pending=false;
+const model=()=>$('model').value, seed=()=>Number($('seed').value), cut=()=>Number($('cut').value)/100, def=()=>dataset.threshold[model()];
+const node=(tag,txt,cls='')=>{const e=document.createElement(tag);e.textContent=txt;e.className=cls;return e};
+const info=z=>{
+ const a=z.map((x,i)=>({x,i,p:Math.exp(x-Math.max(...z))})).sort((u,v)=>v.x-u.x), sum=a.reduce((s,t)=>s+t.p,0);
+ return {id:a[0].i,gap:(a[0].p-a[1].p)/sum,prob:a.sort((u,v)=>u.i-v.i).map(t=>t.p/sum)};
+};
+function calc(r){
+ const live=r===custom;
+ const path=(live?r.loops:r[model()][seed()]).map(info);
+ const stop=[1,2,3].find(i=>path[i].id===path[i-1].id && path[i].gap>=cut())??3;
+ return {path, stop,raw:info(r.raw).id,tuned:info(live?r.tuned:r.tuned[seed()]).id,output:path[stop].id};
+}
+function updateList(keep){
+ const kind=$('filter').value;
+ const counts={all:0,up:0,down:0,stuck:0,fix:0};
+ list=all.map((r,i)=>i).filter(i=>{
+  const r=all[i],{path,raw,tuned}=calc(r),a=path[0].id,b=path[3].id,t=r.answer;
+  const matches={all:true,up:a!==t&&b===t,down:a===t&&b!==t,stuck:a!==t&&path.slice(0,4).every(o=>o.id===a),fix:raw!==t&&tuned===t};
+  for(const k in matches)if(matches[k])counts[k]++;
+  return matches[kind];
+ });
+ for(const opt of $('filter').options){
+  opt.dataset.base ||=opt.textContent;opt.textContent=opt.dataset.base+' ('+counts[opt.value]+')';opt.disabled=!counts[opt.value];
+ }
+ $('pick').replaceChildren();
+ if(!list.length){
+  $('filter').value='all';updateList(true);$('met').textContent='该配置暂无此类题目，已显示全部';return;
+ }
+ list.forEach(i=>$('pick').add(new Option(String(i+1).padStart(2,'0')+' / '+all[i].example_id,i)));
+ if(!keep||!list.includes(index))index=list[0];
+ $('pick').value=index;
+ $('prev').disabled=$('next').disabled=list.length<2;
+ focusRound=null;render();
+}
+function render(){
+ const r=custom||all[index],{path,stop,raw,tuned,output}=calc(r),graded=!custom&&reveal;
+ const color=v=>graded?v===r.answer?'ok':'bad':'';
+ $('mode').textContent=custom?'自定义输入　·　RTX 5090 实测':online?'国考实测回放　·　可提交新题':'国考逻辑判断　·　93 题实测回放';
+ $('id').textContent=custom?'自定义题目':'国考真题　/　'+r.example_id+(r.shared?'　·　共用材料':'');
+ $('src').hidden=!!custom;$('src').href=r.source||'#';
+ $('stem').textContent=r.text;$('question').textContent=r.question;
+ $('choices').replaceChildren();
+ r.options.forEach((txt,i)=>{
+  const mark=graded&&r.answer===i?'correct':output===i?'guess':'';
+  const e=node('div','','choice '+mark);
+  e.append(node('span',abc[i]),node('p',txt.replace(new RegExp('^'+abc[i]+'\\s*[.．、:：)）]\\s*','i'),'')));
+  $('choices').append(e);
+ });
+ $('gold').textContent=custom?'自定义题无参考答案':graded?'题库答案　'+abc[r.answer]:'题库答案已隐藏';
+ $('example').textContent=graded&&model()==='joint'&&seed()===0?
+  ({'2023-zf-103':'第 2 遍前两名只差 1.25 个百分点。试着把最小分差调到 2%，看看退出点和选择怎样变化。','2024-fs-114':'第 1 遍选对，此后持续选错。切换到种子 43，观察同一道题的变化。'}[r.example_id]||''):'';
+ $('reveal').hidden=!!custom;$('reveal').textContent=reveal?'隐藏答案':'显示答案';
+ $('back').hidden=!custom;
+ for(const k of ['model','seed','filter','pick','prev','next'])$(k).disabled=!!custom||((k==='prev'||k==='next')&&list.length<2);
+ $('seedname').textContent='种子 '+(42+seed());
+ for(const [k,v] of Object.entries({raw,tuned,output})){
+  $(k).textContent=abc[v];$(k).className=color(v);
+ }
+ const active=focusRound??stop;
+ $('steps').replaceChildren();
+ $('met').textContent=model()==='joint'?'末 3 层共享权重':'末 6 层共享权重';
+ path.forEach((p,i)=>{
+  const f=node('button','','step'+(i===stop?' stop':'')+(i>stop?' after':'')+(i>3?' probe':'')+(i===active?' chosen':''));
+  f.append(node('span','R'+(i+1)),node('b',abc[p.id],color(p.id)),node('em',i===stop?'退出':i<=3?(i<stop?'继续':'回看'):'外推'));
+  f.setAttribute('aria-pressed',String(i===active));f.onclick=()=>{focusRound=i;render();$('steps').children[i].focus({preventScroll:true})};$('steps').append(f);
+ });
+ $('val').textContent=Math.round(cut()*100)+'%';
+ const why=path[stop].id===path[stop-1].id&&path[stop].gap>=cut()?'连续两遍首选相同，分差达到阈值':'达到第 4 遍的计算上限';
+ $('rule').textContent=why+'，第 '+(stop+1)+' 遍退出，选择 '+abc[output]+'。'+(cut()===def()?'':'当前为手动阈值。');
+ $('focus').textContent='第 '+(active+1)+' 遍 · 选项得分';
+ $('gap').textContent='前两名相差 '+(100*path[active].gap).toFixed(2)+' 个百分点';
+ $('probs').replaceChildren();
+ path[active].prob.forEach((v,i)=>{
+  const el=node('div','','prob num'), base=node('div',''), bar=node('span','',i===path[active].id?'top':'');
+  bar.style.width=(100*v)+'%';base.append(bar);el.append(node('b',abc[i]),base,node('output',(100*v).toFixed(1)+'%'));$('probs').append(el);
+ });
+ const rows=all.map(calc),acc=f=>(rows.filter((m,i)=>f(m)===all[i].answer).length/all.length*100).toFixed(1)+'%';
+ $('summary').replaceChildren(node('b','国考 93 题 · 种子 '+(seed()+42)));
+ for(const [s,v] of [['原版',acc(m=>m.raw)],['全层单遍',acc(m=>m.tuned)],['循环第 1 遍',acc(m=>m.path[0].id)],['固定 4 遍',acc(m=>m.path[3].id)],['动态退出',acc(m=>m.output)],['平均遍数',(rows.reduce((a,m)=>a+m.stop+1,0)/rows.length).toFixed(2)]]){
+  const e=node('span',s);e.append(node('strong',v));$('summary').append(e)
+ }
+}
+function restore(){ $('cut').value=Math.round(def()*100);focusRound=null }
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+function move(d){index=list[(list.indexOf(index)+list.length+d)%list.length];$('pick').value=index;focusRound=null;render()}
+$('model').onchange=()=>{restore();updateList(true)};
+$('seed').onchange=()=>updateList(true);
+$('pick').onchange=()=>{index=Number($('pick').value);focusRound=null;render()};
+$('filter').onchange=()=>updateList(false);
+$('reset').onclick=()=>{restore();render()};
+$('cut').oninput=()=>{focusRound=null;render()};
+$('back').onclick=()=>{custom=null;updateList(true)};
+$('reveal').onclick=()=>{reveal=!reveal;render()};
+for(let i=0;i<4;i++){
+ const l=node('label','选项 '+abc[i]),t=node('input','');t.id='opt'+i;t.required=true;l.append(t);$('co').append(l)
+}
+function showDialog(r){
+ $('help').textContent=online?'仅将题干、问句、选项和模型配置通过 SSH 发往已配置的 远端推理服务器。推理会记录 8 遍进行比较，并单独执行动态退出。单题推理与批量回放可能出现细小数值差异，个别题会改变答案。':'当前为离线回放。在本文件夹双击 start.cmd 启动实时版，再提交新题。';
+ $('send').disabled=!online||pending;
+ $('ct').value=r?.text||'';$('cq').value=r?.question||'';
+ for(let i=0;i<4;i++)$('opt'+i).value=r?.options[i]||'';
+ $('error').textContent='';$('dlg').showModal();
+}
+$('new').onclick=()=>showDialog(null);$('edit').onclick=()=>showDialog(custom||all[index]);
+$('close').onclick=()=>{if(!pending)$('dlg').close()};
+$('dlg').oncancel=e=>{if(pending)e.preventDefault()};
+$('custom').onsubmit=async e=>{
+ e.preventDefault();if(!online||pending)return;
+ pending=true;$('error').textContent='正在加载模型并推理…';$('send').disabled=true;$('close').disabled=true;
+ try{
+  const q={text:$('ct').value,question:$('cq').value,options:[0,1,2,3].map(i=>$('opt'+i).value),seed:seed()+42,model:model()};
+  const res=await fetch('/infer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)});
+  const a=await res.json();if(!res.ok||a.error)throw Error(a.error||'本机服务不可用');
+  custom=a;restore();render();$('dlg').close();
+ }catch(e){$('error').textContent=e.message}
+ finally{pending=false;$('send').disabled=false;$('close').disabled=false}
+};
+function sample(id){
+ custom=null;reveal=true;$('model').value='joint';$('seed').value='0';$('filter').value='all';
+ index=Math.max(0,all.findIndex(x=>x.example_id===id));restore();updateList(true)
+}
+$('late').onclick=()=>sample('2023-zf-103');$('lost').onclick=()=>sample('2024-fs-114');
+sample('2023-zf-103');
+</script></body></html>

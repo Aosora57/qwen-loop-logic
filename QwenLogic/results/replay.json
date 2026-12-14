@@ -1,0 +1,10 @@
+{
+  "n": 93,
+  "raw_hits": 32,
+  "raw_changed": 4,
+  "aligned_ensemble_hits": 35,
+  "aligned_ensemble_changed": 3,
+  "median_ms": 30.4,
+  "cache_raw": 31,
+  "cache_ensemble": 36
+}

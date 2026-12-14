@@ -1,0 +1,2 @@
+# Optional CPU score and paired-interval checks. Basic checks need only Python 3.10+.
+numpy>=1.24,<3

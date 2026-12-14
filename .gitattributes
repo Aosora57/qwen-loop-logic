@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.csv -text diff whitespace=cr-at-eol
+*.npz binary
+*.npy binary
+*.png binary

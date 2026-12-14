@@ -1,0 +1,337 @@
+{
+  "duplicates": [
+    "2022-fs-106",
+    "2022-fs-110",
+    "2022-fs-112",
+    "2022-zf-101",
+    "2022-zf-103",
+    "2022-zf-104",
+    "2022-zf-105",
+    "2022-zf-106",
+    "2022-zf-107",
+    "2022-zf-108",
+    "2022-zf-109",
+    "2022-zf-110",
+    "2023-fs-108",
+    "2023-fs-111",
+    "2023-fs-112",
+    "2023-zf-101",
+    "2023-zf-102",
+    "2023-zf-105",
+    "2023-zf-106",
+    "2023-zf-107",
+    "2023-zf-108",
+    "2023-zf-109",
+    "2023-zf-110",
+    "2024-fs-107",
+    "2024-fs-108",
+    "2024-fs-111",
+    "2024-zf-102",
+    "2024-zf-104",
+    "2024-zf-105",
+    "2024-zf-106",
+    "2024-zf-107",
+    "2024-zf-108",
+    "2024-zf-109",
+    "2024-zf-110",
+    "2025-fs-106",
+    "2025-fs-107",
+    "2025-fs-112",
+    "2025-zf-101",
+    "2025-zf-102",
+    "2025-zf-103",
+    "2025-zf-104",
+    "2025-zf-106",
+    "2025-zf-107",
+    "2025-zf-108",
+    "2025-zf-109",
+    "2025-zf-110",
+    "2026-fs-107",
+    "2026-zf-101",
+    "2026-zf-103",
+    "2026-zf-104",
+    "2026-zf-105",
+    "2026-zf-106",
+    "2026-zf-107",
+    "2026-zf-108",
+    "2026-zf-109",
+    "2026-zf-110"
+  ],
+  "overlap": [
+    "2023-fs-110"
+  ],
+  "similar": [
+    [
+      "2022-ds-108",
+      "2022-ds-106",
+      0.6478
+    ]
+  ],
+  "unique": [
+    {
+      "id": "2022-ds-101",
+      "source": "https://kaoweilai.cn/zhenti-2022-ds.html#q101",
+      "hash": "2c6b801e7ab893affc3663ec0f63665b49e19537f368704ba1bf1f3c6f57a6e4"
+    },
+    {
+      "id": "2022-ds-102",
+      "source": "https://kaoweilai.cn/zhenti-2022-ds.html#q102",
+      "hash": "097354e15f564d81418c0075e54b56a0487d8e9643ea9af7a08d339daf70f063"
+    },
+    {
+      "id": "2022-ds-103",
+      "source": "https://kaoweilai.cn/zhenti-2022-ds.html#q103",
+      "hash": "0df4c7c352d321ff35089d54973ce9f40e5baa8d22d6f9a2634f75cf859717c3"
+    },
+    {
+      "id": "2022-ds-104",
+      "source": "https://kaoweilai.cn/zhenti-2022-ds.html#q104",
+      "hash": "fcbe730efd0a5251c718d4cd362aaf0db557da5d4f1954cc92e50cde27d1f0db"
+    },
+    {
+      "id": "2022-ds-105",
+      "source": "https://kaoweilai.cn/zhenti-2022-ds.html#q105",
+      "hash": "a6a8e8a7998b8a30ad6d4941bfe1a65a8e33ab3e7733619572fea620c8f4c9ab"
+    },
+    {
+      "id": "2022-ds-106",
+      "source": "https://kaoweilai.cn/zhenti-2022-ds.html#q106",
+      "hash": "0af3cec3e37b3eb3132163dd9138cddcf10ca7c5a6d22a8da9f3318c934d95ad"
+    },
+    {
+      "id": "2022-ds-107",
+      "source": "https://kaoweilai.cn/zhenti-2022-ds.html#q107",
+      "hash": "353cd70f60234e0d84822b3818a5017e3f8cd3e0daf4579da49e5b6310ef2f1c"
+    },
+    {
+      "id": "2022-ds-108",
+      "source": "https://kaoweilai.cn/zhenti-2022-ds.html#q108",
+      "hash": "ff6cd6d5b49434295d6236fcbb336b37499c65fbc2da587a61e1f572fe66e580"
+    },
+    {
+      "id": "2022-ds-109",
+      "source": "https://kaoweilai.cn/zhenti-2022-ds.html#q109",
+      "hash": "b3abb7a07eab5f0facddabdbd9fa830e143e373ff52214ece00d8af0c701bbea"
+    },
+    {
+      "id": "2022-ds-110",
+      "source": "https://kaoweilai.cn/zhenti-2022-ds.html#q110",
+      "hash": "e0e42007fe09cb3b45b33f97e8e508ceeeb3106ffb14b6de936ff3852cad138d"
+    },
+    {
+      "id": "2022-fs-107",
+      "source": "https://kaoweilai.cn/zhenti-2022-fs.html#q107",
+      "hash": "2baf7f58335428c09eb687ab076f8b9fcfcd1225f39d3ee8cd5eb8f472202044"
+    },
+    {
+      "id": "2022-fs-108",
+      "source": "https://kaoweilai.cn/zhenti-2022-fs.html#q108",
+      "hash": "f5e30f81911f7ff550b6ff8efc1fee30e6747219c30812004c6e62e06a12133f"
+    },
+    {
+      "id": "2022-fs-109",
+      "source": "https://kaoweilai.cn/zhenti-2022-fs.html#q109",
+      "hash": "075d39bddb7471b00eece645dc507dcd09455c43f69d058618d413250911a74f"
+    },
+    {
+      "id": "2022-fs-111",
+      "source": "https://kaoweilai.cn/zhenti-2022-fs.html#q111",
+      "hash": "c1a7ba2c0fb5bf6e731149066cb633c264902778b25562d001d27cd9a34df938"
+    },
+    {
+      "id": "2022-fs-113",
+      "source": "https://kaoweilai.cn/zhenti-2022-fs.html#q113",
+      "hash": "133cc06d3048248b6186c15be6d58e3b27ee41fda0aae5bf5eac05f4a3ed06c0"
+    },
+    {
+      "id": "2022-fs-114",
+      "source": "https://kaoweilai.cn/zhenti-2022-fs.html#q114",
+      "hash": "4d3b5d927b4d328ecc41228bc53e75f208c6ccb3eeca29472f57e6640f86d65d"
+    },
+    {
+      "id": "2022-fs-115",
+      "source": "https://kaoweilai.cn/zhenti-2022-fs.html#q115",
+      "hash": "e2fb08937a2a96f6cc568e2631f5b05d3a538badb8a1a490e543c23f0e06ca54"
+    },
+    {
+      "id": "2022-zf-102",
+      "source": "https://kaoweilai.cn/zhenti-2022-zf.html#q102",
+      "hash": "9ec19b82397bde8848770072d69f9ad21d8116026b492efff63ca651c6a1cba5"
+    },
+    {
+      "id": "2023-fs-106",
+      "source": "https://kaoweilai.cn/zhenti-2023-fs.html#q106",
+      "hash": "f0efdf281d2ab6c821e47febdf0711a2c6f3e67bb71c6330d512a4c88a629716"
+    },
+    {
+      "id": "2023-fs-107",
+      "source": "https://kaoweilai.cn/zhenti-2023-fs.html#q107",
+      "hash": "339ca9c1dd4631b620e8b8d88130e90031063fc5a12f5cdceec6b470e0f89fda"
+    },
+    {
+      "id": "2023-fs-109",
+      "source": "https://kaoweilai.cn/zhenti-2023-fs.html#q109",
+      "hash": "6d37301871f4e75fa7441a38cb1c1190f450a835249fb017a551d833caed794f"
+    },
+    {
+      "id": "2023-fs-113",
+      "source": "https://kaoweilai.cn/zhenti-2023-fs.html#q113",
+      "hash": "8aa4d4e245f3f2dd6fa51734f5cc4aaecc23b61a9ea1ceafd19321687394d9bf"
+    },
+    {
+      "id": "2023-fs-114",
+      "source": "https://kaoweilai.cn/zhenti-2023-fs.html#q114",
+      "hash": "3eb069d1123defc4a2f199d92b843b3a1c8ef9d58ac9b354117173af3b6e6b8e"
+    },
+    {
+      "id": "2023-fs-115",
+      "source": "https://kaoweilai.cn/zhenti-2023-fs.html#q115",
+      "hash": "85185b0f79f765faf55ff386bd24bb3679aede82ee3fbf46acb970bb1573afb4"
+    },
+    {
+      "id": "2023-zf-103",
+      "source": "https://kaoweilai.cn/zhenti-2023-zf.html#q103",
+      "hash": "afc060d381689d1849598b2f1f1b7f2757f7815803c6387986bc84533b603299"
+    },
+    {
+      "id": "2023-zf-104",
+      "source": "https://kaoweilai.cn/zhenti-2023-zf.html#q104",
+      "hash": "11672f1216d90fea364b1f33f4ef5bc457f1d68adc40907e1702a4c96ca5bb01"
+    },
+    {
+      "id": "2024-fs-106",
+      "source": "https://kaoweilai.cn/zhenti-2024-fs.html#q106",
+      "hash": "262391b9f8330b926cd272733a2cb6e229e963e3fa1c05098ed4a31f3b55486c"
+    },
+    {
+      "id": "2024-fs-109",
+      "source": "https://kaoweilai.cn/zhenti-2024-fs.html#q109",
+      "hash": "db945c984b88c616fea643cf22d742aeb90624bd356f86947064777430eeebda"
+    },
+    {
+      "id": "2024-fs-110",
+      "source": "https://kaoweilai.cn/zhenti-2024-fs.html#q110",
+      "hash": "6916071ad57137a1a6322f6ad86f892681664af744ed8f8af7f484b3c064c432"
+    },
+    {
+      "id": "2024-fs-112",
+      "source": "https://kaoweilai.cn/zhenti-2024-fs.html#q112",
+      "hash": "e237c2f4905f711d043742c6ea5360a4796cdabae84534030679076596c28627"
+    },
+    {
+      "id": "2024-fs-113",
+      "source": "https://kaoweilai.cn/zhenti-2024-fs.html#q113",
+      "hash": "704ba2eb86074334910c2a7751886608478f3ca434e51978687c18b344ef27e7"
+    },
+    {
+      "id": "2024-fs-114",
+      "source": "https://kaoweilai.cn/zhenti-2024-fs.html#q114",
+      "hash": "e668375dd7a72b62c05497353bdacb8ceba947e8c6974b6aedbbe8ff04b54a58"
+    },
+    {
+      "id": "2024-fs-115",
+      "source": "https://kaoweilai.cn/zhenti-2024-fs.html#q115",
+      "hash": "c25e08f450e1c5a842c6cd52a21803dd9387bb734630d4029fa423da146a84bc"
+    },
+    {
+      "id": "2024-zf-101",
+      "source": "https://kaoweilai.cn/zhenti-2024-zf.html#q101",
+      "hash": "d868c0f640101e664fb671898047ae790c69621498ef1eff5a33c87feccc5885"
+    },
+    {
+      "id": "2024-zf-103",
+      "source": "https://kaoweilai.cn/zhenti-2024-zf.html#q103",
+      "hash": "51cd5e6b5b7500c7bad4493ac5a8732c47e193f89ffc89244f6feb18344116d4"
+    },
+    {
+      "id": "2025-fs-108",
+      "source": "https://kaoweilai.cn/zhenti-2025-fs.html#q108",
+      "hash": "0fdb50c9d3f1f2553c01613e5f3fd336d1b3b3cee7669128eada5fe1d89cdcfb"
+    },
+    {
+      "id": "2025-fs-109",
+      "source": "https://kaoweilai.cn/zhenti-2025-fs.html#q109",
+      "hash": "4b41808252e9cfbe06fe4c43859f9b86b20654cf6f902762f39fb63a307268ec"
+    },
+    {
+      "id": "2025-fs-110",
+      "source": "https://kaoweilai.cn/zhenti-2025-fs.html#q110",
+      "hash": "e9b92bb7fdd48a7eb7ee0d10e9bab34078bc5414f4fc3eb06973cba3901f9bbf"
+    },
+    {
+      "id": "2025-fs-111",
+      "source": "https://kaoweilai.cn/zhenti-2025-fs.html#q111",
+      "hash": "79cffe7789f4f9ee85a3a183684e1b7cceb8aca06a5b3a6d903e4ed433486242"
+    },
+    {
+      "id": "2025-fs-113",
+      "source": "https://kaoweilai.cn/zhenti-2025-fs.html#q113",
+      "hash": "09fe23d165d81ae8d8b21789caa4177bd36a1bd70760b1d3b0d786ce0b1062e5"
+    },
+    {
+      "id": "2025-fs-114",
+      "source": "https://kaoweilai.cn/zhenti-2025-fs.html#q114",
+      "hash": "a6417818c50a04341a3185925bf992e729f69b523efdd677c615f0c48ca37980"
+    },
+    {
+      "id": "2025-fs-115",
+      "source": "https://kaoweilai.cn/zhenti-2025-fs.html#q115",
+      "hash": "f836df4381f8f35ef85057b582670e1db480871115a1d987555e6cd064609842"
+    },
+    {
+      "id": "2025-zf-105",
+      "source": "https://kaoweilai.cn/zhenti-2025-zf.html#q105",
+      "hash": "8c290e60b69730d69803344f182f317c202d988143c27586be020aa45b13ca1a"
+    },
+    {
+      "id": "2026-fs-106",
+      "source": "https://kaoweilai.cn/zhenti-2026-fs.html#q106",
+      "hash": "2f40ab61026968510708496955ee1f9f5fe8cf1f7e39a43e055f377759e1b85a"
+    },
+    {
+      "id": "2026-fs-108",
+      "source": "https://kaoweilai.cn/zhenti-2026-fs.html#q108",
+      "hash": "5a8bfca597dcd747ebcdfe745124db2ce078b9abee310dd42be635d450d305c4"
+    },
+    {
+      "id": "2026-fs-109",
+      "source": "https://kaoweilai.cn/zhenti-2026-fs.html#q109",
+      "hash": "4bac8f960d2ed904829fbf3c52fb1f427f98f7a6506805969bf6117c487c1f93"
+    },
+    {
+      "id": "2026-fs-110",
+      "source": "https://kaoweilai.cn/zhenti-2026-fs.html#q110",
+      "hash": "65a8fb0f7ed9b6ac37f1300dd3a56b4199b49aecfa658267cb8b91a64ef3f593"
+    },
+    {
+      "id": "2026-fs-111",
+      "source": "https://kaoweilai.cn/zhenti-2026-fs.html#q111",
+      "hash": "8f801b5a043d6161e2335794fdcd92d2d84714def955083792d9904ae3ba9d23"
+    },
+    {
+      "id": "2026-fs-112",
+      "source": "https://kaoweilai.cn/zhenti-2026-fs.html#q112",
+      "hash": "b3d4e3b173fb75e0331d4e17af59d236d0293abf6d0400f15a66a9bd90508277"
+    },
+    {
+      "id": "2026-fs-113",
+      "source": "https://kaoweilai.cn/zhenti-2026-fs.html#q113",
+      "hash": "86e642ee5cf181a52b8f3ab10e0752c65fc337ed98d7c68be85b8320a65e7a67"
+    },
+    {
+      "id": "2026-fs-114",
+      "source": "https://kaoweilai.cn/zhenti-2026-fs.html#q114",
+      "hash": "80d4a99f4cdc5a626972e0b33f9fa2e486f6f61adf030979d5f7818b0b9e86f1"
+    },
+    {
+      "id": "2026-fs-115",
+      "source": "https://kaoweilai.cn/zhenti-2026-fs.html#q115",
+      "hash": "ce5ade5360bdd5049bf9856483a92e751b8a7fc22cfe7de58cb0fcd7bb325d7c"
+    },
+    {
+      "id": "2026-zf-102",
+      "source": "https://kaoweilai.cn/zhenti-2026-zf.html#q102",
+      "hash": "e82bb0924fef83de8206a3ef03550b915bc33a359c05206cdc52ff1a572f3eef"
+    }
+  ]
+}

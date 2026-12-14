@@ -1,0 +1,49 @@
+{
+  "reference": 4,
+  "dev_fixed": 2,
+  "tolerance_pp": 1,
+  "policies": {
+    "stable_gap_screen": {
+      "signal": "stable_gap",
+      "threshold": 0.0,
+      "dev_pct": 43.961,
+      "dev_steps": 2.1274,
+      "dev_upper_loss_pp": 0.34
+    },
+    "stable_gap_point": {
+      "signal": "stable_gap",
+      "threshold": 0.0,
+      "dev_pct": 43.961,
+      "dev_steps": 2.1274,
+      "dev_upper_loss_pp": 0.34
+    },
+    "gap_screen": {
+      "signal": "gap",
+      "threshold": 0.02,
+      "dev_pct": 43.641,
+      "dev_steps": 1.1462,
+      "dev_upper_loss_pp": 0.834
+    },
+    "gap_point": {
+      "signal": "gap",
+      "threshold": 0.0,
+      "dev_pct": 43.534,
+      "dev_steps": 1.0,
+      "dev_upper_loss_pp": 1.065
+    },
+    "kl_screen": {
+      "signal": "kl",
+      "threshold": -100.0,
+      "dev_pct": 43.918,
+      "dev_steps": 2.0,
+      "dev_upper_loss_pp": 0.451
+    },
+    "kl_point": {
+      "signal": "kl",
+      "threshold": -100.0,
+      "dev_pct": 43.918,
+      "dev_steps": 2.0,
+      "dev_upper_loss_pp": 0.451
+    }
+  }
+}

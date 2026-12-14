@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>选项实验室 · Qwen3-0.6B</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#1e263b;--dim:#647086;--rule:#dde3ed;--back:#f4f6f9;--blue:#354fc3;--tint:#edf0ff;--ok:#0f775c;--bad:#af4a2b}
+*{box-sizing:border-box}body{margin:0;background:var(--back);color:var(--ink);font:14px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header{margin:auto;max-width:1300px;padding:0 32px}header,.row,.tools,.bar,.opt,.title,.tags{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}header{height:70px;border-bottom:1px solid var(--rule)}
+h1,h2,p,h3{margin:0}h1{font-size:clamp(24px,3.1vw,32px);line-height:1.4;letter-spacing:-.7px}h2{font-size:17px}h3{font-weight:600;font-size:15px}
+.brand{font-size:19px;font-weight:650}.brand b{background:var(--blue);color:white;border-radius:9px;font:bold 17px/34px Consolas;text-align:center;width:34px}.brand span{font-weight:400;color:var(--dim);font-size:13px}
+.muted,small,footer,label{color:var(--dim)}small{font-size:12px}
+button,select,input,textarea{font:inherit;color:inherit}button,select{border:1px solid #d6deea;background:white;border-radius:9px;padding:8px 12px;min-height:39px;cursor:pointer}
+button:hover,select:hover{border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}button[aria-pressed=true],button.primary{color:white;background:var(--blue);border-color:var(--blue)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #9faeff;outline-offset:2px}
+button,select,.tab{font-variant-numeric:tabular-nums;font-size:13px}.intro{margin:26px 0 22px}.intro p{margin-top:4px}
+.tools{flex-wrap:wrap;margin:0 0 16px}.spacer{flex:1}.stage{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr);align-items:start;gap:18px}
+.paper,.panel,dialog{border-radius:16px;background:white;border:1px solid var(--rule);padding:22px 24px;min-width:0}
+.eid{font-family:Consolas,monospace;color:var(--dim);white-space:nowrap;font-size:13px}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:4px 9px;background:var(--tint);color:var(--blue)}
+#stem,#question{white-space:pre-wrap;font-size:16px;line-height:1.9;overflow-wrap:anywhere}
+#stem{margin:19px 0 10px}#question{font-weight:650;margin-bottom:18px}
+.opt{align-items:flex-start;gap:13px;border-top:1px solid #e9edf3;padding:13px 0;line-height:1.8;font-size:15px}.opt>span{flex:1;overflow-wrap:anywhere}
+.opt b{flex:0 0 27px;line-height:27px;text-align:center;background:#f2f4f9;border-radius:7px;font-family:Consolas}
+.opt.ans b{background:#dff5ea;color:var(--ok)}.opt.ans strong{color:var(--ok);font-size:12px;margin-top:2px;white-space:nowrap}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.foot{padding-top:14px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.group{display:flex;gap:7px;flex-wrap:wrap}
+.panel article{border-top:1px solid var(--rule);margin-top:14px;padding:12px 0 1px}
+.panel #help{margin-top:10px;font-size:13px}
+.pick{font-weight:600;color:var(--blue);font-size:14px}.good{color:var(--ok)}.miss{color:var(--bad)}
+.bars{margin:9px 0 0;display:grid;gap:3px}
+.bar{display:grid;grid-template-columns:16px 1fr 50px;font:13px/20px Consolas,monospace;color:var(--dim)}
+.bar span:last-child{text-align:right}.track{height:7px;background:#eef1f6;border-radius:10px}.fill{display:block;background:#b2bdcf;height:100%;border-radius:10px}
+.winner .fill{background:var(--blue)}.winner{color:var(--blue);font-weight:600}
+.panel .notes{margin-top:14px;background:#f5f7fc;border-radius:9px;padding:12px 14px;font-size:12px;color:var(--dim)}
+footer{margin:19px 0 30px;border-top:1px solid var(--rule);padding-top:14px;font-size:12px}
+dialog{max-width:min(92vw,660px);width:100%;color:var(--ink);box-shadow:0 18px 64px #15193230}
+dialog::backdrop{background:#101b365c}dialog label{display:block;margin:8px 0 4px}
+input,textarea{display:block;width:100%;min-width:0;background:#fafbfe;border:1px solid var(--rule);border-radius:7px;padding:9px}
+textarea{resize:vertical}#message{color:var(--bad);margin-top:8px}#submit{margin-top:12px}.liveNote{padding:10px 0}
+@media(max-width:950px){main,header{padding:0 18px}.stage{grid-template-columns:1fr}.spacer{display:none}.panel,.paper{padding:18px}.intro{margin-top:21px}}
+@media(max-width:600px){main,header{padding:0 12px}.brand span,.brand b{display:none}header{height:57px}.group, .row,.tags{flex-wrap:wrap}.intro p{font-size:13px}.tools{gap:7px}.paper,.panel{padding:15px}#stem,#question{font-size:15px}button,select{padding:8px 9px;max-width:100%}.opt{font-size:14px}}
+</style>
+<header><div class="title brand"><b>Q</b> 选项实验室 <span>Qwen3-0.6B · 逻辑判断</span></div><button id="live">输入新题 ↗</button></header>
+<main>
+<div class="intro"><h1>换个选项顺序，模型还会选同一项吗？</h1><p class="muted">对照 93 道国考逻辑题的实测记录。轮换选项后，所有答案都会重新映射到当前字母。</p></div>
+<div class="tools">
+<button id="prev" aria-label="上一题">←</button><select id="picker" aria-label="试题"></select><button id="next" aria-label="下一题">→</button>
+<button id="rotate" class="primary">轮换选项</button><button id="reset">恢复原序</button><span class="spacer"></span>
+<label for="seed">训练种子</label><select id="seed"><option>42</option><option>43</option><option>44</option></select>
+</div>
+<div class="stage">
+<section class="paper">
+<div class="row"><div class="tags"><span class="tag" id="kind"></span><span class="eid" id="num"></span></div><span id="index" class="eid"></span></div>
+<p id="stem"></p><p id="question"></p><div id="options"></div>
+<div class="row foot"><button id="toggle">查看参考答案</button><a target="_blank" rel="noopener noreferrer" id="src">查看题源 ↗</a><button id="change">修改这道题</button></div>
+</section>
+<section class="panel">
+<div class="row"><h2>模型对照</h2><div class="group"><button id="one" aria-pressed="true">单次输入</button><button id="four" aria-pressed="false">四序融合</button></div></div>
+<p class="muted" id="help"></p><div id="scores" aria-live="polite"></div>
+<div class="notes">条形长度为四选一内部归一化得分，不能当作真实答对概率。单轮和三轮使用分别训练的权重，两者都读取千问的多层表示。</div>
+</section>
+</div>
+<footer>题库模式显示固定批次的 GPU 推理记录。四序融合需对同一题做四次前向计算。单题使用当前训练种子的权重，实验报告汇总三次独立训练的正确率。题目及答案来自考未来公开整理版，限本地课程研究。</footer>
+</main>
+<dialog id="form"><div class="row"><h2>在 5090 上运行新题</h2><button id="close">关闭</button></div>
+<p id="how" class="muted liveNote"></p>
+<form id="editor"><label for="body">题干</label><textarea id="body" required rows="5" maxlength="2200"></textarea>
+<label for="ask">问句</label><input id="ask" required>
+<div id="choices"></div><p id="message" role="alert"></p><button class="primary" id="submit" type="submit">发送此题到 5090 并推理</button></form></dialog>
+<script>
+const items=__DATASET__;
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const letters='ABCD';
+let cursor=0,shift=0,show=false,fuse=false,current=null;
+const row=()=>current||items[cursor];
+const maxindex=a=>a.indexOf(Math.max(...a));
+function showPage(){
+ const e=row(),s=Number($('seed').value)-42;
+ const sequence=[0,1,2,3].map(i=>(i+shift)%4);
+ $('num').textContent=current?'本次推理 '+e.ms+' ms':'第 '+e.example_id.split('-').at(-1)+' 题';
+ $('kind').textContent=current?'5090 实时推理':e.example_id.slice(0,4)+' '+e.paper+'卷 · 实测记录';
+ $('index').textContent='原序 '+sequence.map(i=>letters[i]).join('');$('picker').value=current?'':cursor;
+ $('stem').textContent=e.text;$('question').textContent=e.question;
+ $('options').innerHTML=sequence.map((i,j)=>'<div class="opt '+(show&&i===e.answer?'ans':'')+'"><b>'+letters[j]+'</b><span>'+esc(e.options[i])+'</span>'+(show&&i===e.answer?'<strong>参考答案</strong>':'')+'</div>').join('');
+ $('toggle').hidden=!!current;$('src').hidden=!!current;$('src').href=e.source||'#';
+ $('toggle').textContent=show?'隐藏参考答案':'查看参考答案';
+ $('one').setAttribute('aria-pressed',String(!fuse));$('four').setAttribute('aria-pressed',String(fuse));
+ $('help').textContent=fuse?'原版在四种顺序上平均得分。改进版先对齐同一选项的隐藏表示，再进行比较。':'三个模型都使用当前顺序，未进行多次排列融合。';
+ const v=e.orders[shift],a=fuse?e.fusion:v;
+ const raw=fuse?[0,1,2,3].map(j=>e.orders.reduce((sum,r)=>sum+r.base[j]/4,0)):v.base;
+ $('scores').innerHTML=[['千问原版',raw],['单轮比较',a.single[s]],['三轮共享比较',a.loop[s]]].map(([name,z])=>{
+ const val=sequence.map(j=>z[j]),prob=val.map(x=>Math.exp(x-Math.max(...val))),sum=prob.reduce((a,b)=>a+b,0);
+ const pick=maxindex(val),correct=e.answer===sequence[pick];
+ const bars=prob.map((p,j)=>'<div class="bar '+(j===pick?'winner':'')+'"><span>'+letters[j]+'</span><span class="track"><span class="fill" style="width:'+p/sum*100+'%"></span></span><span>'+(p/sum*100).toFixed(1)+'%</span></div>').join('');
+ return '<article><div class="row"><h3>'+name+'</h3><span class="pick '+(show?(correct?'good':'miss'):'')+'">选择 '+letters[pick]+(show?(correct?' · 正确':' · 错误'):'')+'</span></div><div class="bars">'+bars+'</div></article>';
+ }).join('');
+}
+function jump(i){cursor=(i+items.length)%items.length;current=null;shift=0;show=false;showPage()}
+items.forEach((r,i)=>{const a=document.createElement('option');a.value=i;a.textContent=String(i+1).padStart(2,'0')+' / 93　'+r.example_id.slice(0,4)+' '+r.paper+' '+r.example_id.split('-').at(-1);$('picker').append(a)});
+$('picker').onchange=()=>jump(Number($('picker').value));
+$('prev').onclick=()=>jump(cursor-1);$('next').onclick=()=>jump(cursor+1);
+$('rotate').onclick=()=>{shift=(shift+1)%4;showPage()};$('reset').onclick=()=>{shift=0;showPage()};
+$('one').onclick=()=>{fuse=false;showPage()};$('four').onclick=()=>{fuse=true;showPage()};
+$('toggle').onclick=()=>{show=!show;showPage()};$('seed').onchange=showPage;
+$('choices').innerHTML=[...letters].map(c=>'<label for="q'+c+'">选项 '+c+'</label><input id="q'+c+'" required>').join('');
+function edit(reuse){
+ const e=row(),local=location.protocol==='http:'&&location.hostname==='127.0.0.1';
+ $('editor').hidden=!local;$('how').textContent=local?'只会将本次题干、问句和四个选项通过 SSH 发送到 远端推理服务器。权重加载可能需要几秒钟。':'当前为离线回放。双击同目录下的 start.cmd 后，可以在新页面连接 5090 自行输入题目。';
+ $('message').textContent='';$('body').value=reuse?e.text:'';$('ask').value=reuse?e.question:'';
+ [...letters].forEach((c,i)=>$('q'+c).value=reuse?e.options[i]:'');$('form').showModal();
+}
+$('close').onclick=()=>$('form').close();$('live').onclick=()=>edit(false);$('change').onclick=()=>edit(true);
+$('editor').onsubmit=async e=>{
+ e.preventDefault();$('submit').disabled=true;$('message').textContent='正在读取模型并推理…';
+ const payload={text:$('body').value,question:$('ask').value,options:[...letters].map(c=>$('q'+c).value)};
+ try{
+ const r=await fetch('/infer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ const d=await r.json();if(!r.ok)throw Error(d.error);current=d;shift=0;show=false;$('form').close();showPage()
+ }catch(err){$('message').textContent=err.message}finally{$('submit').disabled=false}
+}
+jump(0)
+</script></html>
