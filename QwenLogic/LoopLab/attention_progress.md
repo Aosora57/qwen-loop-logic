@@ -1,7 +1,7 @@
 # 注意力实验进度与交接记录
 
 **更新时间**　2026-12-15（UTC）  
-**当前分支**　`feat/attention-experiments`（本地提交，未推送远端、未合并 main）  
+**当前分支**　`feat/attention-experiments`（已推送至 `origin/feat/attention-experiments`，未合并 main）  
 **方案文档**　[attention_experiment_plan.md](attention_experiment_plan.md)（从原项目 `D:\NLP` 复制到本仓库）
 
 ## 1　当前研究阶段
