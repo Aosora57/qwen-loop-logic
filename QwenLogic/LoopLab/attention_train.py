@@ -1,4 +1,4 @@
-"""注意力实验统一训练入口：preflight、冒烟测试与正式训练（B0/E0–E7）。
+"""注意力实验统一训练入口：preflight、冒烟测试、32 步短跑与正式训练（B0/E0–E7）。
 
 输出目录统一为 仓库根目录/.local/attention/<run_id>/<arm>/s<seed>/，
 不写入历史 runs/、summary.json、predictions.csv。
@@ -33,6 +33,7 @@ from attention_model import (  # noqa: E402  (依赖 common 中的路径初始�
     ALL_ARMS,
     ARM_SPECS,
     AttentionDamped,
+    GATE_PATHS,
     LOOP_LAYERS,
     arm_budgets,
     autocast_ctx,
@@ -61,7 +62,7 @@ MICRO_TOKEN_BUDGET = [0, 7600, 5400, 4200, 3500]  # 按训练预算 K 取微批 
 
 # ---------------------------------------------------------------------- 基础工具
 def _validate_run_id(run_id: str) -> str:
-    if not run_id or not re.fullmatch(r"[A-Za-z0-9._-]+", run_id):
+    if run_id in ("", ".", "..") or not re.fullmatch(r"[A-Za-z0-9._-]+", run_id):
         raise ValueError(f"run_id 只能包含字母、数字、点、下划线和连字符: {run_id!r}")
     return run_id
 
@@ -143,6 +144,56 @@ def env_info(device: torch.device | None = None, model_dir: Path | None = None) 
             )
             info["visible_devices_env"] = os.environ.get("CUDA_VISIBLE_DEVICES")
     return info
+
+
+def validate_gate_path(arm, gate_path):
+    if gate_path not in GATE_PATHS or (arm == "B0" and gate_path != "P0"):
+        raise ValueError(f"无效门控路径: {arm}/{gate_path}")
+
+
+def source_hashes():
+    # 仅核对影响模型、训练与输入的代码。报告、诊断及文档可独立更新。
+    files = ("attention_train.py", "attention_model.py", "attention_masks.py",
+             "common.py", "inner.py", "../RecurStudy/core.py", "../extract.py", "../corpus.py")
+    return {str((HERE / name).resolve().relative_to(ROOT)): sha256_file(HERE / name)
+            for name in files}
+
+
+def model_hashes(model_dir):
+    files = json.loads((HERE.parent / "repo.json").read_text(encoding="utf8"))["Data"]["Files"]
+    hashes = {}
+    for rec in files:
+        path = Path(model_dir) / rec["Path"]
+        digest = sha256_file(path)
+        if digest != rec["Sha256"] or path.stat().st_size != rec["Size"]:
+            raise ValueError(f"基座模型文件校验失败: {path}")
+        hashes[rec["Path"]] = digest
+    if "model.safetensors" not in hashes:
+        raise ValueError("基座模型清单缺少权重")
+    return hashes
+
+
+def precision_info(device, gate_path):
+    cuda = device.type == "cuda"
+    if cuda and not torch.cuda.is_bf16_supported():
+        raise RuntimeError("当前设备不支持 BF16")
+    base = "bfloat16" if cuda else "float32"
+    return dict(gate_path=gate_path, base=base, master="float32",
+                autocast=base if cuda else None,
+                matmul_tf32=bool(cuda and torch.backends.cuda.matmul.allow_tf32),
+                local_tf32=False if gate_path in ("P2", "P3") else None,
+                multiply=base if gate_path == "P0" else "float32",
+                projection="float32" if gate_path == "P2" else base,
+                delta_projection={"P3": "float32", "P3BF": "bfloat16"}.get(gate_path))
+
+
+def provenance(device, model_dir, gate_path):
+    manifest = data_manifest()
+    if not manifest["files"] or not all(f["ok"] for f in manifest["files"]):
+        raise ValueError("中文题库 SHA-256 校验失败")
+    return dict(precision=precision_info(device, gate_path), environment=env_info(device, model_dir),
+                source_sha256=source_hashes(), model_sha256=model_hashes(model_dir),
+                data_manifest=manifest)
 
 
 def load_chinese_splits():
@@ -502,6 +553,16 @@ def _scheduler(opt, total: int):
     return torch.optim.lr_scheduler.LambdaLR(opt, factor)
 
 
+@torch.no_grad()
+def _copy_master_weights(net, p, master):
+    if net.use_gate:
+        # E6/E7 的 FP32 门控排在 BF16 底座前，避开 CUDA 混合精度 foreach 回写错误。
+        for param, source in zip(p, master, strict=True):
+            param.copy_(source)
+    else:
+        torch._foreach_copy_(p, master)
+
+
 def _micro_update(net, bs, y, b, k, budget, size, device, p, master, opt, sch,
                   new_param_names=None, collect_grads=False):
     x, end, ix = bs[b]
@@ -513,8 +574,11 @@ def _micro_update(net, bs, y, b, k, budget, size, device, p, master, opt, sch,
         with _autocast_or_null(device):
             z = net(x[sel], end[sel], k)
             val = loss(z, y[ix[sel]]).sum() / len(ix)
+        batch_loss = float(val.detach())
+        if not math.isfinite(batch_loss):
+            raise FloatingPointError("微批损失非有限，停止更新")
         val.backward()
-        num += float(val.detach()) * len(ix)
+        num += batch_loss * len(ix)
     grads = None
     if collect_grads and new_param_names:
         grads = {}
@@ -523,20 +587,20 @@ def _micro_update(net, bs, y, b, k, budget, size, device, p, master, opt, sch,
             g = named[name].grad
             grads[name] = 0.0 if g is None else float(g.abs().max())
     with torch.no_grad():
-        for v, f in zip(p, master):
+        for v, f in zip(p, master, strict=True):
             f.grad = v.grad.float() if v.grad is not None else None
             v.grad = None
-    grad = torch.nn.utils.clip_grad_norm_(master, HYPER["grad_clip"])
+    grad = torch.nn.utils.clip_grad_norm_(master, HYPER["grad_clip"], error_if_nonfinite=True)
     opt.step()
     sch.step()
-    with torch.no_grad():
-        torch._foreach_copy_(p, master)
+    _copy_master_weights(net, p, master)
     # 立即释放 FP32 主梯度，避免显存峰值在后续反向/验证阶段叠加
     opt.zero_grad(set_to_none=True)
     return num, float(grad), grads
 
 
-def _build_training_state(net, arm, seed, run_id, device, base_n, train_tokens, smoke, micro_scale):
+def _build_training_state(net, arm, seed, run_id, device, base_n, train_tokens,
+                          smoke, micro_scale, provenance_info, short=False):
     spec = ARM_SPECS[arm]
     named_p = [(n, v) for n, v in net.named_parameters() if v.requires_grad]
     p = [v for _, v in named_p]
@@ -560,7 +624,11 @@ def _build_training_state(net, arm, seed, run_id, device, base_n, train_tokens, 
         run_id=run_id,
         arm=arm,
         seed=seed,
-        smoke=bool(smoke),
+        smoke=bool(smoke or short),  # 旧版报告也必须排除短跑
+        short=bool(short), gate_path=net.gate_path,
+        precision=provenance_info["precision"],
+        source_sha256=provenance_info["source_sha256"],
+        model_sha256=provenance_info["model_sha256"],
         mode=spec["mode"],
         use_condition=spec["condition"],
         use_gate=spec["gate"],
@@ -577,50 +645,108 @@ def _build_training_state(net, arm, seed, run_id, device, base_n, train_tokens, 
                              budget_sampling="uniform 1..4 per batch" if not spec["single"] else "uniform 1..4 for partition, execute K=1",
                              optimizer_fused=bool(fused)),
         data=dict(train=12126, dev=1562, test=1594, train_tokens=int(train_tokens),
-                  manifest=data_manifest()),
+                  manifest=provenance_info["data_manifest"]),
         config_path="config.json",
-        environment=env_info(device, MODEL_DIR),
+        environment=provenance_info["environment"],
     )
     return p, master, opt, config, new_names
 
 
-def _smoke(arm, seed, run_id, outdir, tok, lm, device, bs, y, valid_ds, micro_scale, train_tokens):
-    net = AttentionDamped(lm, arm).to(device)
+def _micro_size(x, budget, micro_scale):
+    raw = max(1, MICRO_TOKEN_BUDGET[budget] // x.shape[1])
+    return max(1, int(raw * micro_scale))
+
+
+def _epoch_batches(n, rng, budget_rng):
+    ids = list(range(n))
+    rng.shuffle(ids)
+    return [(b, budget_rng.randint(1, 4)) for b in ids]
+
+
+@torch.no_grad()
+def _gate_probe(net, ds, device, update):
+    """在固定训练样本上独立比较门值干预和重复运行噪声，不影响后续训练。"""
+    k = 1 if net.single else 3
+    was_training = net.training
+    original = net.gate_logits.detach().clone() if net.use_gate else None
+    gates = (2 * torch.sigmoid(original.float()[:k]) if original is not None
+             else torch.ones(k, 10, net.num_heads, device=device))
+    devices = [torch.cuda.current_device()] if device.type == "cuda" else []
+    with torch.random.fork_rng(devices=devices):
+        try:
+            net.eval()
+            learned = predict_budgets(net, ds, [k], device)[:, 0].float()
+            repeat = predict_budgets(net, ds, [k], device)[:, 0].float()
+            if original is not None:
+                net.gate_logits.zero_()
+            fixed = predict_budgets(net, ds, [k], device)[:, 0].float()
+        finally:
+            if original is not None:
+                net.gate_logits.copy_(original)
+            net.train(was_training)
+    if not all(torch.isfinite(t).all() for t in (gates, learned, repeat, fixed)):
+        raise FloatingPointError("门控干预出现非有限值")
+    diff = learned - fixed
+    noise = float((learned - repeat).abs().max())
+    effect = float(diff.abs().max())
+    return dict(update=update, k=k, n=len(learned), gate_values=gates.cpu().tolist(),
+                gate_min=float(gates.min()), gate_max=float(gates.max()),
+                bf16_nonunit=int((gates.bfloat16() != 1).sum()),
+                max_abs_diff=effect, repeat_max_abs_diff=noise, above_noise=effect > noise,
+                changed=int((learned.argmax(-1) != fixed.argmax(-1)).sum()))
+
+
+def _smoke(arm, seed, run_id, outdir, lm, device, bs, y, valid_ds, micro_scale, train_tokens,
+           gate_path, model_dir, provenance_info, short=False):
+    net = AttentionDamped(lm, arm, gate_path=gate_path).to(device)
     base_n = sum(p.numel() for p in lm.parameters())
     p, master, opt, config, new_names = _build_training_state(
-        net, arm, seed, run_id, device, base_n, train_tokens, True, micro_scale
+        net, arm, seed, run_id, device, base_n, train_tokens, True, micro_scale, provenance_info, short
     )
     initial_new = {n: v.detach().clone() for n, v in net.named_parameters() if n in new_names}
-    total = 2
-    sch = _scheduler(opt, total)
-    torch.manual_seed(seed)
-    rng = random.Random(seed)
-    ids = list(range(len(bs)))
-    rng.shuffle(ids)
-    budgets_used = [1, 4]
+    total = 32 if short else 2
+    schedule_steps = len(bs) * HYPER["epochs"] if short else total
+    sch = _scheduler(opt, schedule_steps)
+    if not short:
+        torch.manual_seed(seed)
+    batches = _epoch_batches(len(bs), random.Random(seed), random.Random(2026 + seed))
+    if len(batches) < total:
+        raise ValueError(f"训练批次数不足 {total}")
+    config["schedule_steps"] = schedule_steps
+    config["probe_split"] = "train" if short else "dev"
+    if short:
+        config["probe_indices"] = list(range(len(valid_ds[1])))
+    save_json(outdir / "config.json", config)
+    probes = []
+    label = "short" if short else "smoke"
     history = []
     grads_seen = {}
     torch.cuda.reset_peak_memory_stats() if device.type == "cuda" else None
     torch.cuda.synchronize() if device.type == "cuda" else None
     t0 = time.perf_counter()
     net.train()
-    for j, b in enumerate(ids[:2]):
+    if short:
+        probes.append(_gate_probe(net, valid_ds, device, 0))
+    for j, (b, scheduled) in enumerate(batches[:total]):
         x, end, ix = bs[b]
-        budget = budgets_used[j]
+        budget = scheduled if short else (1, 4)[j]
+        lr = opt.param_groups[0]["lr"]
         k = budget if not ARM_SPECS[arm]["single"] else 1
-        raw_size = max(1, MICRO_TOKEN_BUDGET[budget] // x.shape[1])
-        size = max(1, int(raw_size * micro_scale))
+        size = _micro_size(x, budget, micro_scale)
         nloss, grad_norm, grads = _micro_update(
             net, bs, y, b, k, budget, size, device, p, master, opt, sch,
-            new_param_names=new_names, collect_grads=(j == 0),
+            new_param_names=new_names, collect_grads=True,
         )
         if grads:
-            grads_seen.update(grads)
+            for name, value in grads.items():
+                grads_seen[name] = max(value, grads_seen.get(name, 0.0))
+        if short and j + 1 in (1, 8, 16, 32):
+            probes.append(_gate_probe(net, valid_ds, device, j + 1))
         batch_rows = len(ix)
         history.append(dict(update=j + 1, batch=b, scheduled_budget=budget, k=k,
                             microbatch_size=size, batch_rows=int(batch_rows),
-                            loss=nloss / batch_rows, grad_norm=grad_norm))
-        print("smoke update", j + 1, "k", k, "loss", round(nloss / batch_rows, 4),
+                            loss=nloss / batch_rows, lr=lr, grad_norm=grad_norm, new_grad_max=grads))
+        print(label, "update", j + 1, "k", k, "loss", round(nloss / batch_rows, 4),
               "grad", round(grad_norm, 3), flush=True)
     if device.type == "cuda":
         torch.cuda.synchronize()
@@ -632,27 +758,27 @@ def _smoke(arm, seed, run_id, outdir, tok, lm, device, bs, y, valid_ds, micro_sc
         if n in initial_new:
             new_delta[n] = float((v.detach().float() - initial_new[n]).abs().max())
     if new_names:
-        if not all(v > 0 for v in grads_seen.values()):
+        if not all(grads_seen.get(n, 0) > 0 for n in new_names):
             raise AssertionError(f"新增参数未获得非零梯度: {grads_seen}")
-        if not all(v > 0 for v in new_delta.values()):
+        if not all(math.isfinite(v) and v > 0 for v in new_delta.values()):
             raise AssertionError(f"新增参数未更新: {new_delta}")
 
-    eval_budgets = [1, 4] if not ARM_SPECS[arm]["single"] else [1]
+    eval_budgets = [1] if net.single else ([3] if short else [1, 4])
     net.eval()
     with torch.no_grad():
         z_before = predict_budgets(net, valid_ds, eval_budgets, device).float().cpu()
-    assert torch.isfinite(z_before).all()
+    if not torch.isfinite(z_before).all():
+        raise FloatingPointError("重载前出现非有限 logits")
     save_state(net, outdir / "best.pt")
-    save_json(outdir / "config.json", config)
 
     # 释放优化器状态，重新加载一份底座做严格重载核对
-    del opt, master, p
+    del sch, opt, master, p
     net.zero_grad(set_to_none=True)
     gc.collect()
     if device.type == "cuda":
         torch.cuda.empty_cache()
-    _, lm2 = load_tokenizer_and_model(MODEL_DIR, device)
-    fresh = AttentionDamped(lm2, arm).to(device).eval()
+    _, lm2 = load_tokenizer_and_model(model_dir, device)
+    fresh = AttentionDamped(lm2, arm, gate_path=gate_path).to(device).eval()
     state = torch.load(outdir / "best.pt", map_location="cpu", weights_only=True)
     keys_match = set(state.keys()) == set(fresh.state_dict().keys())
     if not keys_match:
@@ -662,7 +788,7 @@ def _smoke(arm, seed, run_id, outdir, tok, lm, device, bs, y, valid_ds, micro_sc
     with torch.no_grad():
         z_after = predict_budgets(fresh, valid_ds, eval_budgets, device).float().cpu()
     reload_diff = float((z_before - z_after).abs().max())
-    if reload_diff > 0.01:
+    if not math.isfinite(reload_diff) or reload_diff > 0.01:
         raise AssertionError(f"重载后 logits 不一致: max_diff={reload_diff}")
     fresh.remove_gate_hooks()
     net.remove_gate_hooks()
@@ -674,27 +800,34 @@ def _smoke(arm, seed, run_id, outdir, tok, lm, device, bs, y, valid_ds, micro_sc
     train_meta = dict(
         arm=arm, seed=seed, run_id=run_id, smoke=True, params=config["params"],
         base_params=config["base_params"], new_params=config["new_params"],
-        updates=total, chosen=1, history=history, smoke_seconds=round(seconds, 3),
+        updates=total, chosen=None if short else 1, history=history,
+        short=short, gate_path=gate_path, gate_probes=probes, schedule_steps=schedule_steps,
+        checkpoint_sha256=sha256_file(outdir / "best.pt"),
+        total_seconds=round(seconds, 3),
         peak_gib=peak, reload_max_diff=reload_diff, state_dict_keys_match=keys_match,
         new_param_grads=grads_seen, new_param_delta=new_delta,
         eval_budgets=eval_budgets, micro_scale=micro_scale,
     )
+    train_meta["config_sha256"] = sha256_file(outdir / "config.json")
+    train_meta[f"{label}_seconds"] = train_meta["total_seconds"]
     save_json(outdir / "train.json", train_meta)
-    print("smoke DONE", arm, "reload_diff", reload_diff, "peak", peak, "new_delta", new_delta, flush=True)
+    print(label, "DONE", arm, "reload_diff", reload_diff, "peak", peak, "new_delta", new_delta, flush=True)
     return train_meta
 
 
 def train_arm(arm: str, seed: int, run_id: str, smoke: bool = False,
               micro_scale: float = 1.0, cpu: bool = False, threads: int = 3,
-              model_dir: Path = MODEL_DIR) -> dict:
+              model_dir: Path = MODEL_DIR, gate_path: str = "P0", short: bool = False) -> dict:
+    validate_gate_path(arm, gate_path)
+    if short and smoke:
+        raise ValueError("--short 与 --smoke 不能同时使用")
     if arm not in ARM_SPECS:
         raise ValueError(f"未知实验路线: {arm}")
     if not (0 < micro_scale <= 1.0):
         raise ValueError("micro_scale 需在 (0, 1] 之间")
     outdir = run_dir(run_id, arm, seed)
-    if outdir.exists() and any(outdir.iterdir()):
-        raise FileExistsError(f"训练目录已存在且非空，拒绝覆盖: {outdir}")
-    outdir.mkdir(parents=True, exist_ok=True)
+    # 原子占用组目录，避免两个训练进程同时通过空目录检查。
+    outdir.mkdir(parents=True, exist_ok=False)
     torch.set_num_threads(threads)
 
     torch.manual_seed(seed)
@@ -714,22 +847,24 @@ def train_arm(arm: str, seed: int, run_id: str, smoke: bool = False,
                 f"当前显存 {total_gib:.1f} GiB 小于 26 GiB，请对所有配对组统一使用 "
                 f"--micro-scale <= 0.5（32 GiB 卡可用默认 1.0），以保持有效批次一致。"
             )
+    provenance_info = provenance(device, model_dir, gate_path)
     tok, lm = load_tokenizer_and_model(Path(model_dir), device)
     base_n = sum(p.numel() for p in lm.parameters())
     train, dev, test = load_chinese_splits()
     bs, y, nt = make_batches(train, tok, device)
-    valid_ds = make_batches(dev, tok, device)
+    valid_ds = make_batches(train[:64] if short else dev, tok, device)
     print(
         "start", arm, "seed", seed, "device", device, "base", base_n,
-        "batches", len(bs), "tokens", nt, "smoke", smoke, "micro", micro_scale, flush=True
+        "batches", len(bs), "tokens", nt, "smoke", smoke, "short", short, "gate_path", gate_path, "micro", micro_scale, flush=True
     )
 
-    if smoke:
-        return _smoke(arm, seed, run_id, outdir, tok, lm, device, bs, y, valid_ds, micro_scale, nt)
+    if smoke or short:
+        return _smoke(arm, seed, run_id, outdir, lm, device, bs, y, valid_ds, micro_scale, nt,
+                      gate_path, model_dir, provenance_info, short=short)
 
-    net = AttentionDamped(lm, arm).to(device)
+    net = AttentionDamped(lm, arm, gate_path=gate_path).to(device)
     p, master, opt, config, new_names = _build_training_state(
-        net, arm, seed, run_id, device, base_n, nt, False, micro_scale
+        net, arm, seed, run_id, device, base_n, nt, False, micro_scale, provenance_info
     )
     save_json(outdir / "config.json", config)
     initial_new = {n: v.detach().clone() for n, v in net.named_parameters() if n in new_names}
@@ -751,27 +886,26 @@ def train_arm(arm: str, seed: int, run_id: str, smoke: bool = False,
 
     for ep in range(1, epoch_count + 1):
         net.train()
-        ids = list(range(len(bs)))
-        rng.shuffle(ids)
+        batches = _epoch_batches(len(bs), rng, budget_rng)
         hist = [0] * 5
         num = 0.0
         layercost = 0
         if device.type == "cuda":
             torch.cuda.synchronize()
         t0 = time.perf_counter()
-        for j, b in enumerate(ids):
+        rows_seen = 0
+        for j, (b, budget) in enumerate(batches):
             x, end, ix = bs[b]
-            budget = budget_rng.randint(1, 4)
+            rows_seen += len(ix)
             k = budget if not single else 1
             hist[k] += 1
             layercost += int(x.numel()) * (28 + 10 * (k - 1))
-            raw_size = max(1, MICRO_TOKEN_BUDGET[budget] // x.shape[1])
-            size = max(1, int(raw_size * micro_scale))
+            size = _micro_size(x, budget, micro_scale)
             nloss, grad_norm, _ = _micro_update(net, bs, y, b, k, budget, size, device, p, master, opt, sch)
             num += nloss
-            if j in (0, 9, len(ids) - 1) or j % 80 == 79:
+            if j in (0, 9, len(batches) - 1) or j % 80 == 79:
                 print(
-                    ep, j, k, "loss", round(num / sum(len(bs[idx][0]) for idx in ids[:j + 1]), 4),
+                    ep, j, k, "loss", round(num / rows_seen, 4),
                     "grad", round(grad_norm, 3),
                     "mem", round(torch.cuda.max_memory_allocated() / 2**30, 2) if device.type == "cuda" else 0,
                     "sec", round(time.perf_counter() - t0, 1), flush=True
@@ -782,6 +916,8 @@ def train_arm(arm: str, seed: int, run_id: str, smoke: bool = False,
         total_seconds += seconds
         net.eval()
         devz = predict_budgets(net, valid_ds, [selection_k], device)
+        if not torch.isfinite(devz).all():
+            raise FloatingPointError("开发集出现非有限 logits")
         met = score(devz[:, 0], valid_ds[1])
         q = (met["correct"], -met["nll"])
         selected = q > best
@@ -795,9 +931,9 @@ def train_arm(arm: str, seed: int, run_id: str, smoke: bool = False,
                       peak=peak, selected=bool(selected))
         history.append(record)
         train_meta = dict(
-            arm=arm, seed=seed, run_id=run_id, smoke=False,
+            arm=arm, seed=seed, run_id=run_id, smoke=False, short=False, gate_path=gate_path,
             params=config["params"], base_params=config["base_params"],
-            new_params=config["new_params"], updates=total, train_tokens=int(nt),
+            new_params=config["new_params"], updates=ep * len(bs), train_tokens=int(nt),
             selection_k=selection_k, chosen=chosen, history=history,
             micro_scale=micro_scale, total_seconds=round(total_seconds, 3), peak_gib=peak,
             device=str(device),
@@ -809,9 +945,11 @@ def train_arm(arm: str, seed: int, run_id: str, smoke: bool = False,
     for n, v in net.named_parameters():
         if n in initial_new:
             new_delta[n] = float((v.detach().float() - initial_new[n]).abs().max())
-    if new_names and not all(v > 0 for v in new_delta.values()):
+    if new_names and not all(math.isfinite(v) and v > 0 for v in new_delta.values()):
         raise AssertionError(f"新增参数未更新: {new_delta}")
     train_meta["new_param_delta"] = new_delta
+    train_meta["checkpoint_sha256"] = sha256_file(outdir / "best.pt")
+    train_meta["config_sha256"] = sha256_file(outdir / "config.json")
     save_json(outdir / "train.json", train_meta)
     print("DONE", arm, seed, "chosen", chosen, "seconds", round(total_seconds, 1),
           "peak", peak, flush=True)
@@ -824,8 +962,11 @@ def main():
     p.add_argument("--run-id", required=True)
     p.add_argument("--arm", choices=ALL_ARMS)
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--preflight", action="store_true")
-    p.add_argument("--smoke", action="store_true")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--preflight", action="store_true")
+    mode.add_argument("--smoke", action="store_true")
+    mode.add_argument("--short", action="store_true", help="正式配方的前 32 次更新，仅用于诊断")
+    p.add_argument("--gate-path", choices=GATE_PATHS, default="P0")
     p.add_argument("--micro-scale", type=float, default=1.0)
     p.add_argument("--cpu", action="store_true")
     p.add_argument("--threads", type=int, default=3)
@@ -834,13 +975,15 @@ def main():
     a = p.parse_args()
 
     if a.preflight:
+        if a.gate_path != "P0":
+            p.error("原生预检只支持 P0，其他精度路径请使用 --smoke 或 --short")
         run_preflight(a.run_id, a.model_dir, a.cpu, a.threads,
                       build_reference=not a.skip_reference)
         return
     if not a.arm:
         p.error("训练需要 --arm；或使用 --preflight")
     train_arm(a.arm, a.seed, a.run_id, smoke=a.smoke, micro_scale=a.micro_scale,
-              cpu=a.cpu, threads=a.threads, model_dir=a.model_dir)
+              cpu=a.cpu, threads=a.threads, model_dir=a.model_dir, gate_path=a.gate_path, short=a.short)
 
 
 if __name__ == "__main__":

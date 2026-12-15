@@ -37,7 +37,7 @@ from attention_model import (  # noqa: E402
     expected_new_params,
     reference_bidirectional_logits,
 )
-from attention_train import _layer_call_counts, _trace_stats  # noqa: E402
+from attention_train import _copy_master_weights, _layer_call_counts, _trace_stats  # noqa: E402
 import attention_report  # noqa: E402
 from common import loss  # noqa: E402
 
@@ -313,6 +313,27 @@ class TestBehavior(unittest.TestCase):
                 with torch.no_grad(), net.forced_mode("causal"):
                     causal = net(x, ends, 1)
                 self.assertGreater(float((actual - causal).abs().max()), 1e-4)
+
+    def test_gate_mixed_precision_master_copy(self):
+        for arm in ("E6", "E7"):
+            with self.subTest(arm=arm):
+                net = AttentionDamped(tiny_lm().bfloat16(), arm)
+                self.addCleanup(net.remove_gate_hooks)
+                named = [(name, p) for name, p in net.named_parameters() if p.requires_grad]
+                self.assertEqual(named[0][0], "gate_logits")
+                self.assertTrue(named[1][0].startswith("base."))
+                self.assertEqual(named[-1][0].startswith("base."), arm == "E6")
+                for name, param in named:
+                    dtype = torch.bfloat16 if name.startswith("base.") else torch.float32
+                    self.assertEqual(param.dtype, dtype, name)
+                params = [param for _, param in named]
+                master = [torch.randn_like(p, dtype=torch.float32) for p in params]
+                expected = [torch.empty_like(p) for p in params]
+                torch._foreach_copy_(expected, master)  # CPU 参考结果
+                with mock.patch.object(torch, "_foreach_copy_", side_effect=AssertionError):
+                    _copy_master_weights(net, params, master)
+                for (name, param), ref in zip(named, expected, strict=True):
+                    self.assertTrue(torch.equal(param, ref), name)
 
     def test_gradient_new_params_update_and_reload(self):
         lm = tiny_lm(3)

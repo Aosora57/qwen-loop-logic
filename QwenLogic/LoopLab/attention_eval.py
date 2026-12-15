@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import time
 from pathlib import Path
 
@@ -29,12 +30,48 @@ from attention_train import (
     MODEL_DIR,
     env_info,
     load_chinese_splits,
+    provenance,
+    validate_gate_path,
     run_dir,
     save_json,
     sha256_file,
 )
 
 SPLITS = ("dev", "test")
+
+
+def _check_provenance(config, current):
+    for key in ("precision", "source_sha256", "model_sha256"):
+        if config.get(key) != current[key]:
+            raise ValueError(f"评测与训练不匹配: {key}")
+    if config["data"]["manifest"] != current["data_manifest"]:
+        raise ValueError("评测题库或索引与训练不一致")
+    saved, env = config["environment"], current["environment"]
+    for key in ("device", "python", "torch", "transformers", "numpy", "torch_cuda", "torch_hip"):
+        if key not in saved or saved[key] != env[key]:
+            raise ValueError(f"评测环境与训练不匹配: {key}")
+    # 同型号 GPU 可更换卡号，单独评测统一使用指定的计时卡。
+    if saved.get("gpu", {}).get("name") != env.get("gpu", {}).get("name"):
+        raise ValueError("评测和训练 GPU 型号不一致")
+
+
+def _evaluation_path(config, outdir):
+    if config.get("short") or config.get("smoke"):
+        raise ValueError("短跑和冒烟检查点不得用于正式评测")
+    gate_path = config.get("gate_path", "P0")
+    validate_gate_path(config["arm"], gate_path)
+    if "gate_path" not in config:
+        if any(k in config for k in ("precision", "source_sha256", "model_sha256", "short")):
+            raise ValueError("精度实验配置缺少 gate_path")
+        return "P0"  # 兼容旧检查点
+    meta = json.loads((outdir / "train.json").read_text(encoding="utf8"))
+    if (meta.get("short") is not False or meta.get("smoke") is not False or
+            any(meta.get(k) != config[k] for k in ("run_id", "arm", "seed", "gate_path"))):
+        raise ValueError("训练元数据与配置不一致")
+    for name, key in (("config.json", "config_sha256"), ("best.pt", "checkpoint_sha256")):
+        if meta.get(key) != sha256_file(outdir / name):
+            raise ValueError(f"训练未完成或文件已变化: {name}")
+    return gate_path
 
 
 def evaluate(arm: str, seed: int, run_id: str, split: str = "dev",
@@ -49,22 +86,21 @@ def evaluate(arm: str, seed: int, run_id: str, split: str = "dev",
     if not cfg_path.exists() or not ckpt_path.exists():
         raise FileNotFoundError(f"缺少训练产物: {outdir}")
 
-    cfg = cfg_path.read_text(encoding="utf8")
-    import json
-
-    config = json.loads(cfg)
+    config = json.loads(cfg_path.read_text(encoding="utf8"))
     if config.get("arm") != arm or int(config.get("seed", -1)) != seed or config.get("run_id") != run_id:
         raise ValueError(f"配置与命令行参数不一致: {config.get('run_id')}/{config.get('arm')}/s{config.get('seed')}")
-    if config.get("smoke"):
-        raise ValueError("冒烟检查点不得用于正式评测")
+    gate_path = _evaluation_path(config, outdir)
     budgets = list(config["budgets"])
     if budgets != ARM_BUDGETS[arm] or budgets != arm_budgets(arm):
         raise ValueError(f"预算顺序配置异常: {budgets}")
 
     torch.set_num_threads(threads)
     device = select_device(cpu)
+    if "gate_path" in config:
+        current = provenance(device, model_dir, gate_path)
+        _check_provenance(config, current)
     tok, lm = load_tokenizer_and_model(Path(model_dir), device)
-    net = AttentionDamped(lm, arm).to(device)
+    net = AttentionDamped(lm, arm, gate_path=gate_path).to(device)
     state = torch.load(ckpt_path, map_location="cpu", weights_only=True)
     model_keys = set(net.state_dict().keys())
     state_keys = set(state.keys())
@@ -146,6 +182,7 @@ def evaluate(arm: str, seed: int, run_id: str, split: str = "dev",
     meta = dict(
         run_id=run_id, arm=arm, seed=seed, split=split, n=n, budgets=budgets,
         params=int(config["params"]), new_params=int(config["new_params"]),
+        gate_path=gate_path, config_sha256=sha256_file(cfg_path),
         device=str(device), latency=latency, seconds_total=round(total_seconds, 4),
         peak_gib=round(peak_all, 3),
         checkpoint_sha256=sha256_file(ckpt_path),
@@ -154,6 +191,9 @@ def evaluate(arm: str, seed: int, run_id: str, split: str = "dev",
         timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
         environment=env_info(device, Path(model_dir)),
     )
+    if "gate_path" in config:
+        for key in ("precision", "source_sha256", "model_sha256"):
+            meta[key] = current[key]
     save_json(outdir / f"eval_{split}.json", meta)
     print(f"eval DONE {arm} s{seed} {split} -> {out_npz}", flush=True)
     return meta

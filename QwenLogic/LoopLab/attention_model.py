@@ -20,6 +20,7 @@ import types
 
 import torch
 from torch import nn
+from torch.nn import functional as F
 
 from inner import Damped
 from attention_masks import MODES, bidirectional_for_round, valid_key_mask
@@ -41,6 +42,69 @@ LOOP_LAYERS = (9, 19)  # 0 起始切片 [9:19]，即第 10–19 层
 PREFIX_LAYERS = (0, 9)
 SUFFIX_LAYERS = (19, 28)
 MAX_BUDGET = 4
+GATE_PATHS = ("P0", "P1", "P2", "P3", "P3BF")
+
+
+@contextlib.contextmanager
+def _exact_matmul(device):
+    """Disable TF32 only for the local FP32 projection, restoring the caller's policy."""
+    with torch.autocast(device_type=device.type, enabled=False):
+        if device.type != "cuda" or not torch.backends.cuda.matmul.allow_tf32:
+            yield
+            return
+        previous = torch.get_float32_matmul_precision()
+        torch.set_float32_matmul_precision("highest")
+        try:
+            yield
+        finally:
+            torch.set_float32_matmul_precision(previous)
+
+
+class _ExactLinear(torch.autograd.Function):
+    """Autograd runs after the forward precision context has already exited."""
+
+    @staticmethod
+    def forward(ctx, x, weight, bias):
+        ctx.save_for_backward(x, weight)
+        with _exact_matmul(x.device):
+            return F.linear(x, weight.float(), None if bias is None else bias.float())
+
+    @staticmethod
+    def backward(ctx, grad):
+        x, weight = ctx.saved_tensors
+        with _exact_matmul(x.device):
+            gx = grad @ weight.float() if ctx.needs_input_grad[0] else None
+            rows = grad.flatten(0, -2)
+            gw = rows.T @ x.flatten(0, -2) if ctx.needs_input_grad[1] else None
+            gb = rows.sum(0) if ctx.needs_input_grad[2] else None
+        return gx, gw, gb
+
+
+def _scale_heads(x, gate):
+    return (x.unflatten(-1, (gate.numel(), -1)) * gate[:, None]).flatten(-2)
+
+
+def gate_project(x, weight, bias, gate, path):
+    """Project [B,L,H*Dh] with one FP32 gate per head. Bias enters exactly once."""
+    if path not in GATE_PATHS or gate.ndim != 1 or not gate.numel() or x.shape[-1] % gate.numel():
+        raise ValueError(f"Invalid gate projection: {path}, x={x.shape}, gate={gate.shape}")
+    if path == "P0":
+        return F.linear(_scale_heads(x, gate.to(x)), weight, bias).to(x.dtype)
+    with torch.autocast(device_type=x.device.type, enabled=False):
+        if path in ("P1", "P2"):
+            scaled = _scale_heads(x.float(), gate.float())
+            if path == "P2":
+                return _ExactLinear.apply(scaled, weight, bias).to(x.dtype)
+        else:
+            delta = _scale_heads(x.float(), gate.float() - 1.0)
+            if path == "P3BF":
+                correction = F.linear(delta.bfloat16(), weight.bfloat16())
+            else:
+                correction = _ExactLinear.apply(delta, weight, None)
+    if path == "P1":
+        return F.linear(scaled.to(x.dtype), weight, bias).to(x.dtype)
+    base = F.linear(x, weight, bias)
+    return (base.float() + correction.float()).to(x.dtype)
 
 
 def arm_budgets(arm: str) -> list[int]:
@@ -62,10 +126,13 @@ def expected_new_params(arm: str, hidden_size: int, num_heads: int) -> int:
 class AttentionDamped(Damped):
     """在 Damped 的基础上支持注意力路线、轮次条件与注意力头门控。"""
 
-    def __init__(self, lm, arm: str = "E0"):
+    def __init__(self, lm, arm: str = "E0", gate_path: str = "P0"):
         if arm not in ARM_SPECS:
             raise ValueError(f"未知实验路线 {arm!r}，可选: {ALL_ARMS}")
+        if gate_path not in GATE_PATHS or (arm == "B0" and gate_path != "P0"):
+            raise ValueError(f"Invalid gate path {gate_path!r} for {arm}")
         super().__init__(lm)
+        self.gate_path = gate_path
         spec = ARM_SPECS[arm]
         self.arm = arm
         self.mode = spec["mode"]
@@ -93,8 +160,11 @@ class AttentionDamped(Damped):
             self.gate_logits = nn.Parameter(
                 torch.zeros(MAX_BUDGET, middle, self.num_heads, device=device)
             )
-            self._active_gate = None
-            self._gate_hooks = []
+
+        self._active_gate = None
+        self._gate_hooks = []
+        self._project_gate = self.use_gate or gate_path != "P0"
+        if self.use_gate and gate_path == "P0":
             for layer in self._middle_layers():
                 hook = layer.self_attn.o_proj.register_forward_pre_hook(self._scale_o_proj_input)
                 self._gate_hooks.append(hook)
@@ -117,13 +187,33 @@ class AttentionDamped(Damped):
         if gate is None:
             return None
         x = args[0]
-        shape = x.shape
-        x = x.reshape(*shape[:-1], self.num_heads, self.head_dim)
-        x = x * gate.to(device=x.device, dtype=x.dtype).view(1, 1, self.num_heads, 1)
-        return (x.reshape(shape),) + tuple(args[1:])
+        return (_scale_heads(x, gate.to(x)),) + tuple(args[1:])
+
+    @contextlib.contextmanager
+    def _projection(self, proj, step, offset):
+        # Keep the Linear module, parameters and external hooks intact. Replace only
+        # its active call so that P2/P3 do not compute a discarded native projection.
+        gate = (self.gate_for(step, offset) if self.use_gate else
+                proj.weight.new_ones(self.num_heads, dtype=torch.float32))
+        self._active_gate = gate
+        previous = proj.__dict__.get("forward")
+        try:
+            if self.gate_path != "P0":
+                def project(input):
+                    return gate_project(input, proj.weight, proj.bias, gate, self.gate_path)
+                proj.forward = project
+            yield
+        finally:
+            if self.gate_path != "P0":
+                if previous is None:
+                    proj.__dict__.pop("forward", None)
+                else:
+                    proj.forward = previous
+            self._active_gate = None
 
     def remove_gate_hooks(self):
         """移除门控钩子，避免测试中复用同一底座时残留钩子。"""
+        self._project_gate = False
         for hook in getattr(self, "_gate_hooks", []):
             hook.remove()
         if hasattr(self, "_gate_hooks"):
@@ -185,9 +275,9 @@ class AttentionDamped(Damped):
                         layer_id=id(layers[idx]),
                     )
                 )
-            if self.use_gate:
-                self._active_gate = self.gate_for(step, offset)
-            try:
+            projection = (self._projection(layers[idx].self_attn.o_proj, step, offset)
+                          if self._project_gate else contextlib.nullcontext())
+            with projection:
                 q = layers[idx](
                     q,
                     attention_mask=mask,
@@ -195,9 +285,6 @@ class AttentionDamped(Damped):
                     position_ids=pos,
                     use_cache=False,
                 )
-            finally:
-                if self.use_gate:
-                    self._active_gate = None
 
         if total == 1 or not damp:
             return q

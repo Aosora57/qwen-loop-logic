@@ -74,7 +74,7 @@ python LoopLab/verify.py --raw
 
 ## 4. 训练和协作
 
-原实验在 Linux 上使用 Python 3.10.20、PyTorch 2.11.0+cu128、Transformers 5.16.1、NumPy 2.2.6。训练依赖单独准备，模型下载脚本还需要 curl。共享训练机的实验限定物理 GPU 2 和 6，每个训练进程占用其中一张。请使用 [run_on_card.py](QwenLogic/RecurStudy/run_on_card.py) 启动训练。
+原实验在 Linux 上使用 Python 3.10.20、PyTorch 2.11.0+cu128、Transformers 5.16.1、NumPy 2.2.6。训练依赖单独准备，模型下载脚本还需要 curl。原共享训练机将实验限制在物理 GPU 2 和 6。当前使用 [run_on_card.py](QwenLogic/RecurStudy/run_on_card.py) 启动训练，第一个参数填写用户指定的本机物理 GPU 编号，每个进程使用一张卡。
 
 1. 研究选项顺序或 LoRA 覆盖范围时，按[初步实验](QwenLogic/README.md)和 [DepthStudy](QwenLogic/DepthStudy/README.md) 操作。
 2. 复现本轮结果时，按 [RecurStudy 重训说明](QwenLogic/RecurStudy/reproduce.md) 生成千问缓存、LoRA 与全参单遍检查点，再按 [LoopLab 重训说明](QwenLogic/LoopLab/reproduce.md) 训练阻尼循环、外挂模块和退出策略。重训会写入同名目录，请保留历史快照。

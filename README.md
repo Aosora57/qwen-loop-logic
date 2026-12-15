@@ -4,9 +4,38 @@
 
 对同一道中文逻辑题，让千问重复计算中间层，能多答对几题？我们让模型直接读取题干、问句和四个选项，比较独立单遍、共享权重循环、跨轮记忆与外挂修正模块。模型根据四个选项的分数作答，全程不手工转换逻辑表达式。
 
-**目前最值得复验的是三步阻尼循环。** 在中文 LogiQA 2.0 的 1,594 道测试题上，独立全参单遍为 **62.32%**，三步为 **62.65%**。三个训练种子分别净少答对 6 题、多答对 2 题和 20 题。平均提升 0.33 个百分点，按题干分组的 95% 配对区间为 −0.74 至 +1.46 个百分点，尚未证实稳定增益。预先指定的四步为 62.23%，三步是查看结果后选出的复验候选。
+## 当前研究 · 循环注意力
 
-[当前实验报告](QwenLogic/LoopLab/README.md) · [架构设计](QwenLogic/LoopLab/architecture.md) · [完整指标与消融](QwenLogic/LoopLab/tables.md) · [逐题预测](QwenLogic/LoopLab/predictions.csv) · [数据与复现](REPRODUCE.md)
+让模型先按顺序读题，再让题干位置看到后面的问句和选项，能否提高准确率？主比较 **E3 − E0** 固定三轮评测。E3 后两轮改用双向注意力，E0 三轮都用因果注意力。另看 **E3 − B0**，判断整套方案能否超过独立单遍。
+
+| 从哪一层看 | 核心内容与入口 |
+| --- | --- |
+| 模型层 | Qwen3-0.6B 只在第 10–19 层改变注意力方向，循环时共享这十层权重。前后段始终因果。见[模型](QwenLogic/LoopLab/attention_model.py)与[掩码](QwenLogic/LoopLab/attention_masks.py) |
+| 实验层 | [实验方案](QwenLogic/LoopLab/attention_experiment_plan.md)定义对照和验收标准。[实验矩阵](QwenLogic/LoopLab/attention/README.md)列出各组路径，[操作指南](QwenLogic/LoopLab/attention/runbook.md)说明如何训练、评测和复核 |
+| 研究记录层 | [实验进度](QwenLogic/LoopLab/attention_progress.md)按时间记录运行与故障。[研究结论](QwenLogic/LoopLab/attention/findings.md)按问题汇总证据、限制与复验判断 |
+
+**实验顺序**　A 用种子 42 在开发集筛选，B、C 做机制对照，D 做多种子复验。
+
+| 阶段 | 分组与差异 |
+| --- | --- |
+| A · 注意力方向 | B0 因果单遍，E1 双向单遍。E0 全因果循环，E2 全双向循环，E3 首轮因果、后续双向 |
+| B · 轮次与预算编码 | E4 在 E0 上加编码，E5 在 E3 上加编码 |
+| C · 头门控 | E6 在 E0 上加门控，E7 在 E5 上加门控。修复后同一对照内均使用局部 FP32 输出投影 |
+| D · 复验 | 用种子 42、43、44 复验 B0、E0、E3，并补齐入选探索组和直接对照 |
+
+**注意力方向复验（pilot01，种子 42、43、44）**　B0 准确率最高（64.58%），平均每题 1.76 ms。E3 三轮为 63.85%，每题 3.09 ms，主比较 E3 − E0 为 −0.04 个百分点（95% 配对区间 −1.22 至 +1.16）。E3 在五组主预算中 NLL 和 Brier 最低。保留 B0 作为准确率基线。详见[研究结论](QwenLogic/LoopLab/attention/findings.md)和[双卡调度](QwenLogic/LoopLab/attention/dispatch.md)。
+
+**门控精度修复**　旧批次 `pilot01` 中 E6、E7 的门值转成 BF16 后全部变成 1。新批次 `gatepilot01` 采用 P2，在第 10–19 层把逐头缩放和输出投影放到 FP32 计算，随后恢复 BF16。E0、E5 使用同精度投影并固定门值为 1。见[复验方案](QwenLogic/LoopLab/attention/gate_precision_plan.md)与[运行命令](QwenLogic/LoopLab/attention/runbook.md#gate-precision)。
+
+**门控复验（gatepilot01）**　种子 42 的 E6 比 E0 少答对 19 题，止于筛选。E7 比 E5 多答对 2 题，扩展至 43、44 后分别少答对 13、7 题。三种子平均准确率为 B0 63.59%、E5 63.59%、E7 63.21%。E7 − E5 的 95% 配对区间为 [−1.52, +0.75] 个百分点。门控能改变答案，未见稳定准确率增益。B0 每题 1.77 ms，约为循环组的一半，继续保留 B0。两轮 B0 均独立重训，比较限于同一批次。详见[门控复验结论](QwenLogic/LoopLab/attention/findings.md)。
+
+每批运行报告保存在本地 `.local/attention/<run_id>/report.md`，同目录的 `summary.json` 和 `predictions.csv` 用于复核。追加种子后单独汇总到该批次的 `reports/` 目录。[研究结论](QwenLogic/LoopLab/attention/findings.md)分别列出各批次的开发集证据。下方历史成绩来自其他实验的测试集，不能与本批开发集分数直接相减。
+
+## 历史研究 · 阻尼循环与其他架构
+
+**历史实验选出的复验候选是三步阻尼循环。** 在中文 LogiQA 2.0 的 1,594 道测试题上，独立全参单遍为 **62.32%**，三步为 **62.65%**。三个训练种子分别净少答对 6 题、多答对 2 题和 20 题。平均提升 0.33 个百分点，按题干分组的 95% 配对区间为 −0.74 至 +1.46 个百分点，尚未证实稳定增益。预先指定的四步为 62.23%，三步是查看结果后选出的复验候选。
+
+[历史实验报告](QwenLogic/LoopLab/README.md) · [架构设计](QwenLogic/LoopLab/architecture.md) · [完整指标与消融](QwenLogic/LoopLab/tables.md) · [逐题预测](QwenLogic/LoopLab/predictions.csv) · [数据与复现](REPRODUCE.md)
 
 ## 在自己的电脑上核对结果
 

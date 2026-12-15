@@ -2,7 +2,7 @@
 
 只依赖 Python 标准库与 NumPy，不导入 torch/transformers。
 读取 仓库根目录/.local/attention/<run_id>/<arm>/s<seed>/ 下的 config.json、train.json、
-eval_<split>.json 与 <split>.npz，在 <run_id>/ 写出 summary.json、predictions.csv、report.md。
+eval_<split>.json 与 <split>.npz，在 <run_id>/ 或新的 --output-dir 写出 summary.json、predictions.csv、report.md。
 """
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ import csv
 import datetime
 import hashlib
 import json
+import math
+import random
 import sys
 from pathlib import Path
 
@@ -187,8 +189,8 @@ def _load_cell(run_root: Path, arm: str, seed: int, split: str, run_id: str, exp
     config = json.loads(cfg_path.read_text(encoding="utf8"))
     if config.get("arm") != arm or int(config.get("seed", -1)) != seed or config.get("run_id") != run_id:
         raise ValueError(f"配置与路径不一致: {cfg_path}")
-    if config.get("smoke"):
-        raise ValueError(f"冒烟结果不得进入正式报告: {cfg_path}")
+    if config.get("smoke") or config.get("short"):
+        raise ValueError(f"冒烟或短跑结果不得进入正式报告: {cfg_path}")
     budgets = [int(x) for x in config.get("budgets", [])]
     if budgets != ARM_BUDGETS[arm]:
         raise ValueError(f"{arm} 配置预算轴异常: {budgets}")
@@ -196,6 +198,8 @@ def _load_cell(run_root: Path, arm: str, seed: int, split: str, run_id: str, exp
         if not {"ids", "gold", "logits"}.issubset(set(a.files)):
             raise ValueError(f"{npz_path} 缺少 ids/gold/logits")
         ids, gold, logits = a["ids"], a["gold"], a["logits"]
+    if ids.shape != gold.shape or ids.ndim != 1 or gold.dtype.kind not in "iu":
+        raise ValueError(f"题号或标签格式不符: {npz_path}")
     validate_score_arrays(ids, gold, logits, expected, budgets, arm=arm)
     gold_y = np.array([r["answer"] for r in expected], dtype=np.int64)
     per_budget = {}
@@ -209,8 +213,170 @@ def _load_cell(run_root: Path, arm: str, seed: int, split: str, run_id: str, exp
     epath = sdir / f"eval_{split}.json"
     if epath.exists():
         eval_meta = json.loads(epath.read_text(encoding="utf8"))
+    if any(m and (m.get("smoke") or m.get("short")) for m in (train_meta, eval_meta)):
+        raise ValueError(f"冒烟或短跑不可汇总: {sdir}")
     return dict(config=config, train=train_meta, eval=eval_meta, per_budget=per_budget,
                 budgets=budgets, npz_path=npz_path)
+
+
+def _expect(obj, **fields):
+    for key, value in fields.items():
+        if key not in obj or obj[key] != value:
+            raise ValueError(f"{key} 与预期不一致")
+
+
+def _environment(env):
+    # 训练和评测分配到同型号的不同物理卡，代码版本另按实际文件摘要比对。
+    _expect(env, device="cuda", cuda_available=True)
+    _expect(env["gpu"], count=1)
+    if not env["gpu"]["name"] or not env["gpu"]["total_memory_gib"]:
+        raise ValueError("缺少 GPU 型号或显存")
+    return {key: env[key] for key in ("platform", "python", "torch", "transformers", "numpy",
+                                     "torch_cuda", "torch_hip", "model_dir", "gpu", "device")}
+
+
+def _verify_history(train, cell, seed, k, n):
+    history = train["history"]
+    if len(history) != 3:
+        raise ValueError("训练未完成三轮")
+    rng = random.Random(2026 + seed)
+    best = None
+    for epoch, row in enumerate(history, 1):
+        hist = [0] * 5
+        for _ in range(267):
+            hist[1 if k == 1 else rng.randint(1, 4)] += 1
+        dev = row["dev"]
+        _expect(dev, n=n)
+        score = (dev["correct"], -dev["nll"])
+        selected = best is None or score > best
+        _expect(row, epoch=epoch, budget_hist=hist, selected=selected)
+        if selected:
+            best, chosen = score, epoch
+    _expect(train, chosen=chosen)
+    dev, metrics = history[chosen - 1]["dev"], cell["per_budget"][k]
+    _expect(dev, correct=metrics["correct"])
+    # 训练期 FP32 归约与报告 FP64 归约可能在最后一位舍入不同。
+    for key, tol in (("pct", 1.01e-4), ("nll", 2.01e-6), ("brier", 2.01e-6)):
+        if not math.isclose(dev[key], metrics[key], abs_tol=tol, rel_tol=0):
+            raise ValueError(f"选中 epoch 与重载评测 {key} 不一致")
+    return [row["layer_tokens"] for row in history]
+
+
+def _interventions(folder, cell, hashes):
+    path = folder / "interventions.json"
+    if not path.exists():
+        return None
+    cfg = cell["config"]
+    probe = json.loads(path.read_text("utf8"))
+    _expect(probe, arm=cfg["arm"], seed=cfg["seed"], run_id=cfg["run_id"], split="dev",
+            n=cfg["data"]["dev"], k=3, gate_path=cfg["gate_path"], precision=cfg["precision"])
+    _expect(probe["sha256"], **hashes)
+    results = probe["results"]
+    original = cell["per_budget"][3]
+    _expect(results["original"], **{k: original[k] for k in ("correct", "pct", "nll", "brier")},
+            changed=0, max_abs_logit_change=0)
+    _expect(probe, repeat_max_abs_logit_error=results["repeat"]["max_abs_logit_change"])
+    variants = {"original", "repeat"}
+    if cfg["use_gate"]:
+        variants.update(("gate_one", "gate_mean", "gate_reverse"))
+    if cfg["use_condition"]:
+        variants.update(("condition_zero", "condition_reverse"))
+    if set(results) != variants:
+        raise ValueError("干预项目与配置不一致")
+    for result in results.values():
+        _expect(result, n=original["n"], correct=original["correct"] + result["fixed"] - result["spoiled"])
+        if not all(math.isfinite(result[key]) and result[key] >= 0 for key in
+                   ("fixed", "spoiled", "pct", "nll", "brier", "max_abs_logit_change")):
+            raise ValueError("干预指标无效")
+        if not (0 <= result["fixed"] + result["spoiled"] <= result["changed"] <= original["n"]):
+            raise ValueError("干预换答数不一致")
+    return results
+
+
+def _validate_precision(cells, split, run_id, n, index_sha):
+    """Validate a rectangular selection of a precision run before any report writes."""
+    if split != "dev" or n != 1562:
+        raise ValueError("门控精度实验只汇总完整开发集")
+    files = json.loads((HERE.parent / "repo.json").read_text("utf8"))["Data"]["Files"]
+    model = {r["Path"]: r["Sha256"] for r in files}
+    data_files = json.loads((HERE.parent / "data/source.json").read_text("utf8"))["files"]
+    manifest = dict(index="QwenLogic/data/source.json", eval_index_sha256=index_sha, files=[
+        dict(file=f["file"], bytes=f["bytes"], expected_sha256=f["sha256"],
+             actual_sha256=f["sha256"], ok=True) for f in data_files])
+    source_files = ("attention_train.py", "attention_model.py", "attention_masks.py", "common.py",
+                    "inner.py", "../RecurStudy/core.py", "../extract.py", "../corpus.py")
+    source = {str((HERE / f).resolve().relative_to(ROOT)): _file_sha256(HERE / f) for f in source_files}
+    shared, paths, interventions, artifacts = {}, {}, {}, {}
+    for (arm, seed), cell in cells.items():
+        folder = cell["npz_path"].parent
+        cfg, train, ev = cell["config"], cell["train"], cell["eval"]
+        try:
+            if not train or not ev:
+                raise ValueError("缺少训练或独立评测记录")
+            path = cfg["gate_path"]
+            if path not in ("P0", "P1", "P2", "P3", "P3BF") or (arm == "B0" and path != "P0"):
+                raise ValueError("无效精度路径")
+            if arm != "B0" and path != shared.setdefault("loop_path", path):
+                raise ValueError("配对精度路径不一致")
+            gate, condition = arm in ("E6", "E7"), arm in ("E4", "E5", "E7")
+            mode = "full" if arm in ("E1", "E2") else "hybrid" if arm in ("E3", "E5", "E7") else "causal"
+            single = ARM_BUDGETS[arm] == [1]
+            k = 1 if single else 3
+            new = 640 * gate + 12288 * condition
+            common = dict(arm=arm, seed=seed, run_id=run_id, gate_path=path,
+                          params=596049920 + new, new_params=new)
+            names = (["gate_logits"] if gate else []) + (
+                ["step_embed.weight", "budget_embed.weight", "remaining_embed.weight"] if condition else [])
+            _expect(cfg, **common, base_params=596049920, smoke=False, short=False, selection_budget=k,
+                    new_param_names=names, use_gate=gate, use_condition=condition, mode=mode, single=single,
+                    arm_spec=dict(mode=mode, gate=gate, condition=condition, single=single),
+                    budgets=ARM_BUDGETS[arm], source_sha256=source, model_sha256=model)
+            _expect(cfg["data"], train=12126, dev=n, test=1594, train_tokens=2492412, manifest=manifest)
+            precision = cfg["precision"]
+            _expect(precision, gate_path=path, base="bfloat16", autocast="bfloat16", master="float32",
+                    matmul_tf32=shared.setdefault("tf32", precision["matmul_tf32"]),
+                    local_tf32=None if path == "P0" else False,
+                    multiply="bfloat16" if path == "P0" else "float32",
+                    projection="float32" if path == "P2" else "bfloat16",
+                    delta_projection={"P3": "float32", "P3BF": "bfloat16"}.get(path))
+            paths[arm] = precision
+            hp = cfg["hyperparameters"].copy()
+            sampling = "uniform 1..4 for partition, execute K=1" if single else "uniform 1..4 per batch"
+            _expect(hp, epochs=3, budget_sampling=sampling, dtype="bfloat16", optimizer="AdamW",
+                    lr=1e-5, weight_decay=0.02, warmup_frac=0.06, grad_clip=1.0, schedule="cosine",
+                    loss="CE+0.5*Brier", microbatch_token_budget=[0, 7600, 5400, 4200, 3500])
+            del hp["budget_sampling"]
+            env = _environment(cfg["environment"])
+            if hp != shared.setdefault("hp", hp) or env != shared.setdefault("env", env):
+                raise ValueError("超参数或训练环境不一致")
+            if _environment(ev["environment"]) != env:
+                raise ValueError("评测环境与训练不一致")
+            common.update(device="cuda", config_sha256=_file_sha256(folder / "config.json"))
+            _expect(train, **common, updates=801, short=False, smoke=False, base_params=596049920,
+                    selection_k=k, micro_scale=hp["micro_scale"], train_tokens=cfg["data"]["train_tokens"])
+            delta = train["new_param_delta"]
+            if set(delta) != set(names) or any(not (0 < v < math.inf) for v in delta.values()):
+                raise ValueError("新增参数未更新")
+            _expect(ev, **common, split=split, n=n, budgets=cell["budgets"], precision=precision,
+                    source_sha256=source, model_sha256=model, eval_index_sha256=index_sha,
+                    validation=dict(ids_match=True, gold_match=True, finite=True, budget_order=cell["budgets"]))
+            costs = _verify_history(train, cell, seed, k, n)
+            if costs != shared.setdefault((seed, k), costs):
+                raise ValueError("同种子同预算的层 token 数不同")
+            digest = _file_sha256(folder / "best.pt")
+            _expect(train, checkpoint_sha256=digest)
+            _expect(ev, checkpoint_sha256=digest)
+            hashes = {"best.pt": digest, "config.json": common["config_sha256"], "eval_index.csv": index_sha}
+            hashes.update({f: _file_sha256(folder / f) for f in ("train.json", "eval_dev.json", "dev.npz")})
+            artifacts.setdefault(arm, {})[str(seed)] = hashes
+            results = _interventions(folder, cell, hashes)
+            if results:
+                interventions.setdefault(arm, {})[str(seed)] = results
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ValueError(f"{folder} 校验失败，{exc}") from exc
+    return dict(paths=paths, interventions=interventions, artifact_sha256=artifacts,
+                source_sha256=source, model_sha256=model,
+                environment=shared["env"], hyperparameters=shared["hp"])
 
 
 def _comparison_candidates(arms) -> list[tuple]:
@@ -248,10 +414,10 @@ def _comparison_candidates(arms) -> list[tuple]:
 
 
 def build_report(run_id: str, split: str = "dev", seeds=(42,), arms=None,
-                 baseline: str = "B0", base_dir: Path | None = None):
+                 baseline: str = "B0", base_dir: Path | None = None, output_dir: Path | None = None):
     seeds = [int(s) for s in seeds]
-    if len(set(seeds)) != len(seeds):
-        raise ValueError("seeds 不能重复")
+    if not seeds or len(set(seeds)) != len(seeds):
+        raise ValueError("seeds 不能为空或重复")
     root_dir = Path(base_dir) if base_dir is not None else ATT_DIR
     run_root = root_dir / run_id
     if not run_root.is_dir():
@@ -259,6 +425,8 @@ def build_report(run_id: str, split: str = "dev", seeds=(42,), arms=None,
     if arms is None:
         arms = [a for a in ARM_BUDGETS if (run_root / a).is_dir()]
     arms = list(arms)
+    if len(set(arms)) != len(arms):
+        raise ValueError("路线不能重复")
     if not arms:
         raise ValueError("没有可汇总的实验路线")
     for arm in arms:
@@ -267,12 +435,22 @@ def build_report(run_id: str, split: str = "dev", seeds=(42,), arms=None,
     if baseline not in ARM_BUDGETS:
         raise ValueError(f"未知基线: {baseline}")
 
+    destination = Path(output_dir) if output_dir is not None else run_root
+    if output_dir is not None and destination.exists():
+        raise FileExistsError(f"请指定新的报告目录，已存在 {destination}")
     expected = index_rows(split)
     groups = np.array([r["stem_group"] for r in expected], dtype=np.int64)
     cells = {}
     for arm in arms:
         for seed in seeds:
             cells[(arm, seed)] = _load_cell(run_root, arm, seed, split, run_id, expected)
+
+    index_sha = _file_sha256(INDEX)
+    precision = None
+    if any(any(key in cell["config"] for key in ("gate_path", "precision", "short", "source_sha256",
+                                                 "model_sha256")) or "gate_path" in (cell["train"] or {})
+           for cell in cells.values()):
+        precision = _validate_precision(cells, split, run_id, len(expected), index_sha)
 
     # 逐个路线 × 预算汇总：先各种子判分，再取均值
     metrics = {}
@@ -344,7 +522,6 @@ def build_report(run_id: str, split: str = "dev", seeds=(42,), arms=None,
             budgets=ARM_BUDGETS[arm],
         )
 
-    index_sha = _file_sha256(INDEX)
     summary = dict(
         run_id=run_id,
         split=split,
@@ -373,14 +550,23 @@ def build_report(run_id: str, split: str = "dev", seeds=(42,), arms=None,
         ],
     )
 
+    if precision:
+        summary["precision"] = precision
+        summary["validation"]["precision_pairing_checked"] = True
+        summary["notes"].append("同一路线各预算独立评测。跨路径比较包含计算精度差异，门控效应看 E6 − E0 和 E7 − E5。")
+    if output_dir is not None:
+        destination.mkdir(parents=True, exist_ok=False)
+    elif precision and any((destination / f).exists() for f in ("summary.json", "predictions.csv", "report.md")):
+        raise FileExistsError("已有精度报告，请用 --output-dir 指定新目录")
+
     # summary.json
-    sum_path = run_root / "summary.json"
+    sum_path = destination / "summary.json"
     tmp = sum_path.with_name(sum_path.name + ".part")
     tmp.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf8")
     tmp.replace(sum_path)
 
     # predictions.csv
-    pred_path = run_root / "predictions.csv"
+    pred_path = destination / "predictions.csv"
     tmp = pred_path.with_name(pred_path.name + ".tmp")
     with tmp.open("w", newline="", encoding="utf-8-sig") as fp:
         writer = csv.writer(fp)
@@ -420,6 +606,30 @@ def build_report(run_id: str, split: str = "dev", seeds=(42,), arms=None,
         body += ["| " + " | ".join(map(str, r)) + " |" for r in rows]
         lines.append("\n".join(body))
         lines.append("")
+
+    if precision:
+        lines.extend(["## 配对精度与门控", ""])
+        rows = []
+        for arm in arms:
+            cfg = cells[arm, seeds[0]]["config"]
+            p = precision["paths"][arm]
+            gate = "可学习" if cfg["use_gate"] else "固定 1" if p["gate_path"] != "P0" else "无"
+            rows.append([arm, p["gate_path"], gate, "有" if cfg["use_condition"] else "无",
+                         p["autocast"], p["multiply"] if gate != "无" else "—",
+                         p["projection"], p["delta_projection"] or "—"])
+        table(["路线", "路径", "门值", "轮次编码", "自动混合精度", "逐头乘法", "输出投影", "增量投影"], rows)
+        if precision["interventions"]:
+            lines.extend(["## 同权重干预（dev K=3）", "",
+                          "各行均与同组、同种子的原始门值及轮次编码比较。改对与改错按干预后的结果计。", ""])
+            labels = dict(original="原始", repeat="重复", gate_one="门值置 1", gate_reverse="门值反序",
+                          gate_mean="跨轮均值", condition_zero="编码置零", condition_reverse="编码反序")
+            rows = []
+            for arm, by_seed in precision["interventions"].items():
+                for seed, variants in by_seed.items():
+                    for variant, m in variants.items():
+                        rows.append([arm, seed, labels[variant], m["pct"], m["nll"], m["brier"],
+                                     m["fixed"], m["spoiled"], m["changed"], f"{m['max_abs_logit_change']:.6g}"])
+            table(["路线", "种子", "干预", "准确率(%)", "NLL", "Brier", "改对", "改错", "换答", "最大分数差"], rows)
 
     lines.append("## 1　准确率与概率指标")
     lines.append("")
@@ -496,11 +706,11 @@ def build_report(run_id: str, split: str = "dev", seeds=(42,), arms=None,
         lines.append(f"- {note}")
     lines.append("")
 
-    rep_path = run_root / "report.md"
+    rep_path = destination / "report.md"
     tmp = rep_path.with_name(rep_path.name + ".part")
     tmp.write_text("\n".join(lines), encoding="utf8")
     tmp.replace(rep_path)
-    print(f"report written to {run_root} (summary.json, predictions.csv, report.md)", flush=True)
+    print(f"report written to {destination} (summary.json, predictions.csv, report.md)", flush=True)
     return summary
 
 
@@ -512,8 +722,9 @@ def main():
     p.add_argument("--arms", nargs="+", default=None)
     p.add_argument("--baseline", default="B0")
     p.add_argument("--base-dir", type=Path, default=None)
+    p.add_argument("--output-dir", type=Path, help="新建独立报告目录，已存在时拒绝写入")
     a = p.parse_args()
-    build_report(a.run_id, a.split, a.seeds, a.arms, a.baseline, a.base_dir)
+    build_report(a.run_id, a.split, a.seeds, a.arms, a.baseline, a.base_dir, a.output_dir)
 
 
 if __name__ == "__main__":

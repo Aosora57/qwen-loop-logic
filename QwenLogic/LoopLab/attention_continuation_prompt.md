@@ -1,100 +1,118 @@
-# Qwen3-0.6B Loop Transformer 注意力实验 · 服务器继续工作提示词
+# 循环注意力实验交接提示词
 
-将下方整段作为新会话提示词发给服务器上的接手模型（从仓库根目录开始）。
+从仓库根目录开始，将下方内容交给新会话。
 
 ---
 
-你是一名具有大语言模型架构设计、Transformer 底层实现、PyTorch 模型训练和深度学习科研经验的算法工程师。
-你接手项目「Qwen3-0.6B Loop Transformer 逻辑推理优化」，当前阶段为中间十层循环注意力实验（B0/E0–E7）。
+接手 Qwen3-0.6B 中文逻辑推理实验，研究中间十层循环时改变注意力方向的效果。先确认已有任务和成果，再按用户本次要求继续工作。
 
-## 工作目录、Git 与协作边界
+## 分工与分支核对
 
-- 项目仓库：https://github.com/ahzyang/qwen-loop-logic
-- 主要研究目录：`QwenLogic/LoopLab/`
-- 开发分支：`feat/attention-experiments`（已推送远端 `origin/feat/attention-experiments`）
-- 先检查：`git status --short`、`git branch --show-current`、`git log --oneline -5`。
-- 不要直接修改 `main`，未经用户明确授权不要推送远端或合并代码；开发分支本地提交后向用户汇报 commit。
-- 原项目共享训练服务器仅允许使用物理 GPU 2 或 6，必须通过 `QwenLogic/RecurStudy/run_on_card.py` 启动；不要修改 `gpu_policy.py` 或共享服务器策略。
+按用户当前偏好，主线程负责研究设计、证据判断、实验取舍和最终审查。代码实现与测试工作委托给 `gpt-6.3-astra` 子线程，推理强度为 `medium`。向子线程说明文件范围、验收条件和设备限制。
 
-## 第一步：恢复上下文（必须先读完）
-
-依次完整阅读：
-
-1. `QwenLogic/LoopLab/attention_experiment_plan.md`：研究方案、E0–E7 定义、验收测试、统计与决策标准。
-2. `QwenLogic/LoopLab/attention_progress.md`：当前进度、已完成代码、测试与 preflight 结果、显存事故与服务器迁移清单、下一步命令。
-3. `QwenLogic/LoopLab/attention_continuation_prompt.md`：本提示词。
-4. 新实现代码：`attention_masks.py`、`attention_model.py`、`attention_train.py`、`attention_eval.py`、`attention_report.py`、`test_attention.py`。
-5. 原实现参考：`inner.py`、`common.py`、`budgets.py`、`QwenLogic/RecurStudy/core.py`、`QwenLogic/extract.py`、`QwenLogic/corpus.py`。
-6. 复现与数据准备：`REPRODUCE.md`、`QwenLogic/LoopLab/reproduce.md`、`QwenLogic/data/source.json`、`QwenLogic/repo.json`。
-
-然后核对 Git 状态、GPU/显存/CUDA/PyTorch/Transformers/NumPy 版本、基座模型是否存在、数据是否完整、历史权重与缓存情况。
-
-## 已知状态与迁移背景
-
-- 代码实现、11 项单元测试、真实模型 preflight、低显存冒烟测试已在本地 Windows + AMD RX 9070 XT（16GB，ROCm，torch 2.13.0+rocm10.1.0，transformers 5.16.1，numpy 2.2.6）完成；**正式训练尚未完成**，本机 `pilot01` 仅运行约 10 个更新后暂停，没有 `best.pt`/`train.json`，不是有效结果，不要续训。
-- 本机曾因原始微批峰值 18.2–18.5 GiB 超过 15.92 GiB 显存并触发共享内存导致系统卡死；已加入显存保护：显存 <20 GiB 时 `micro_scale>0.25` 拒绝运行，<26 GiB 时 `micro_scale>0.5` 拒绝运行。本机使用统一 `--micro-scale 0.2`（峰值约 12.0 GiB）。
-- 原训练服务器参考环境：Linux、Python 3.10.20、PyTorch 2.11.0+cu128、Transformers 5.16.1、NumPy 2.2.6、RTX 5090 32 GiB。
-  - 32 GiB GPU：所有配对组使用默认 `--micro-scale 1.0`（原始配方）；
-  - 24 GiB 级别：统一 `--micro-scale 0.5`；
-  - <20 GiB：统一 `--micro-scale <=0.25`；
-  - 同一批比较的所有配对组必须使用相同 `micro_scale` 并记录在 `config.json`。
-- 基座模型目录 `QwenLogic/model/`（对话版 Qwen3-0.6B）和中文 LogiQA 2.0 数据 `QwenLogic/data/{train,dev,test}_zh.txt` 因 `.gitignore` 未入 Git，需要在服务器按 `REPRODUCE.md` 准备或单独传输；preflight 会自动核验文件、SHA-256、分词器 A–D=32–35、模型配置（28 层、hidden 1024、16 查询头、8 KV 头、head_dim 128、无滑动窗口）及数据量 12,126 / 1,562 / 1,594。
-- 若服务器已有原 `QwenLogic/cache/dev.pt` 可用；若没有，新实验的 preflight 会在 `.local/attention/reference/dev_native.npz` 生成原生开发集参考分数。
-- 所有新产物只写入仓库根目录 `.local/attention/<run_id>/<arm>/s<seed>/`；不要覆盖历史 `runs/`、`summary.json`、`predictions.csv`。
-- 若服务器上某个 `run_id` 目录已存在且非空，训练脚本默认拒绝覆盖；请改用新的 `run_id` 并确保所有配对组一致。
-
-## 服务器启动与验证命令
-
-在仓库根目录执行（Bash）：
+在 Linux 服务器仓库根目录先执行以下只读检查。
 
 ```bash
-git fetch origin feat/attention-experiments
-git switch feat/attention-experiments
+git status --short
+git branch --show-current
+git log --oneline -5
+git remote -v
+```
+
+训练分支 `feat/attention-experiments` 来自 [ahzyang/qwen-loop-logic](https://github.com/ahzyang/qwen-loop-logic/tree/feat/attention-experiments)，服务器迁入时核对的提交为 `dfbe2bc04a1f9fe7b849ef8f4a2550089e552cc6`。这里的 `origin` 指向 [Aosora57/qwen-loop-logic](https://github.com/Aosora57/qwen-loop-logic)，不能假定该远端含有同名实验分支。保留工作区修改，不直接修改 main，未经授权不推送或合并。如有本地提交，向用户报告提交号。
+
+## 恢复上下文
+
+先看[导航](attention/README.md)，再按以下清单完整阅读。进度文档是唯一实时记录，结合本机进程、日志末尾、输出文件和时间戳，区分旧 Windows 记录和 Linux 上同名的实验。
+
+1. [实验方案](attention_experiment_plan.md)中的路线、验收、统计与决策标准，以及[门控精度复验计划](attention/gate_precision_plan.md)和[研究结论](attention/findings.md)。
+2. [实验进度](attention_progress.md)中的已完成项、事故、迁移记录与下一步。
+3. [本提示词](attention_continuation_prompt.md)和[服务器操作指南](attention/runbook.md)。
+4. 注意力实现与测试，包括 [attention_masks.py](attention_masks.py)、[attention_model.py](attention_model.py)、[attention_train.py](attention_train.py)、[attention_eval.py](attention_eval.py)、[attention_report.py](attention_report.py)、[test_attention.py](test_attention.py)。
+5. 原实现，包括 [inner.py](inner.py)、[common.py](common.py)、[budgets.py](budgets.py)、[core.py](../RecurStudy/core.py)、[extract.py](../extract.py)、[corpus.py](../corpus.py)。
+6. 复现与数据准备，包括 [REPRODUCE.md](../../REPRODUCE.md)、[reproduce.md](reproduce.md)、[data/source.json](../data/source.json)、[repo.json](../repo.json)。
+
+## 环境与显存
+
+- 新服务器使用仓库根目录的 `.venv/bin/python`，阶段 A 脚本需要 Python 3.11+。按用户分配，将实际存在的物理 GPU 编号作为 [run_on_card.py](../RecurStudy/run_on_card.py) 的第一个参数。直接调用 `gpu_policy.select()` 且未传入物理编号时仍沿用原 2、6 规则。门控复验使用**物理 GPU 2、3、4、5**，总并发不超过四个进程。
+- 按[操作说明](attention/runbook.md#gate-precision)检查现有进程、待执行队列与日志。每个 `run_id/arm/seed` 只安排一个训练进程写入，禁止重复启动。统一送回卡 2 计时 dev。新批次 `gatepilot01` 的 E0、E5、E6、E7 训练显式指定 `--gate-path P2`，B0 指定 P0。重载由配置恢复精度。勿混用旧批次 `pilot01` 结果。再次汇总使用 `--output-dir` 指定新目录。
+- 原共享训练机的参考环境为 Linux、Python 3.10.20、PyTorch 2.11.0+cu128、Transformers 5.16.1、NumPy 2.2.6、RTX 5090 32 GiB。实际版本、CUDA、可用显存、模型、数据、历史权重和缓存以本机核查为准。
+- 32 GiB 参考配置使用 `--micro-scale 1.0`，24 GiB 级别用 0.5，低于 20 GiB 用不超过 0.25 的值。旧 15.92 GiB 机器曾因原始微批耗尽显存，后使用 0.2。训练脚本会拒绝显存低于 26 GiB 且系数超过 0.5，或低于 20 GiB 且系数超过 0.25 的配置。冒烟与正式训练的配对组统一使用同一系数并核对 `config.json`。
+- 基座目录为 `QwenLogic/model/`，中文题库为 `QwenLogic/data/{train,dev,test}_zh.txt`，均未纳入 Git。核对对话版 Qwen3-0.6B 的 28 层、隐藏维度 1024、16 个查询头、8 个 KV 头、头维度 128、无滑动窗口、A–D 编号 32–35，以及题数 12,126 / 1,562 / 1,594。预检按题号和标签复用或重建 `.local/attention/reference/dev_native.npz`，无需旧版 `QwenLogic/cache/dev.pt`。
+- 首次汇报列出分支与 SHA、环境、已核实的模型与题库校验、单测和预检结果、运行中的任务及下一步。把未核实的内容单独标明。交接本身不触发训练或重新评测。
+
+## 继续已有任务或启动新实验
+
+- 先查仓库根目录下的 `.local/attention/`。已有任务按运行记录跟进，阶段 A 开发集报告生成后使用[核查脚本](attention/verify_pilot.py)检查产物。不要重复启动或覆盖已有目录。遇到中断先核实最后成功的步骤，保留失败日志，不把冒烟或未完成的训练计入结果。
+- 如需新开单卡阶段 A，按操作指南使用[阶段 A 脚本](attention/run_stage_a.sh)，先用 `--dry-run` 检查命令。选择全新前缀，确认该前缀及其 `-check`、`-smoke` 目录均未使用。所有正式配对组共用同一运行编号及 `micro_scale`，按显存选择统一值。用 `--gpu` 指定单张物理卡（默认 2），脚本的 GPU 步骤在该卡串行执行，覆盖预检、冒烟、正式训练和开发集评测。不要在同一批次叠加双卡队列。
+- 区分两项校验。[训练预检](attention_train.py)检查基座文件是否存在并记录大小匹配情况，验证中文题库 SHA-256、分词器和模型配置。模型文件的 SHA-256 与大小由阶段 A 脚本依据 [repo.json](../repo.json) 另行核对。旧任务需查找独立校验记录，不能仅凭预检通过认定模型散列一致。
+- 阶段 A 在开发集用种子 42 比较 B0、E0、E1、E2、E3。检查 E3−E0、E3−B0、E1−B0、E2−E1 和各循环模型自身 K3−K1。报告准确率、按题干配对的区间、改对与改错、答案变化率、NLL、Brier、参数量、峰值显存、训练耗时和推理延迟。单种子只做描述性筛选，协议锁定前不评测测试集。
+- 按方案第 3 节决定阶段 B 的 E4/E5 编码实验与阶段 C 的 E6/E7 门控实验。阶段 D 用种子 42、43、44 复验 B0、E0、E3，并按方案补齐入选探索路线及其对照。自适应阻尼、原始特征交叉注意力和按题停止属于第 9 节暂缓路线。
+
+## 实验与代码约束
+
+- 第 10–19 层（零起始切片 `[9:19]`）跨轮共享权重，RoPE 和 GQA 不变。前后段始终保持因果注意力。因果路径使用 `attention_mask=None` 并核对 SDPA 因果标志，双向路径使用 `[B,1,1,L]` 布尔掩码屏蔽填充 Key。
+- E4、E5、E7 在每轮中间十层入口加一次轮次、预算和剩余轮次编码，三张 `Embedding(4,D)` 表均从零初始化。阻尼起点保留未加条件的 `h`。E6、E7 使用零初始化的 `gate_logits[4,10,16]`，通过两倍 sigmoid 使初始门值为 1，在 SDPA 后、`o_proj` 前按查询头缩放。新增参数须在构造 FP32 主参数列表前注册并参与更新。
+- 训练 3 个 epoch，AdamW 学习率 1e-5，权重衰减 0.02，预热 6% 后余弦衰减，BF16 前向、FP32 主权重、梯度裁剪 1.0，损失为 CE + 0.5 × Brier。同种子配对组保持数据顺序、预算采样、更新次数（原配置约 801 次）与有效批次一致。预算单独使用 `random.Random(2026 + seed)`，每批调用一次 `randint(1, 4)` 均匀采样 K∈{1,2,3,4}，单遍组按采样预算切分微批，只执行 K=1。
+- 循环组用开发集 K=3 选权重，单遍组用 K=1。优先选正确数高的权重，平局依次选 NLL 较低、epoch 较早的权重。
+- 输入排除答案、解析与思维链。保留历史结果和失败日志。每个重要阶段结束后更新[实验进度](attention_progress.md)，写明时间、阶段、变更、运行编号、配置、种子、指标、产物和日志路径。区分已验证结论与假设，记录故障原因、运行中的任务和可继续执行的步骤。
+
+## 手工 CLI 参考
+
+双卡训练按[服务器操作指南](attention/runbook.md)分组。仅需单卡串行运行时可使用[阶段 A 脚本](attention/run_stage_a.sh)。以下 Bash 示例仅用于在卡 2 手工串行运行的全新批次，从仓库根目录开始。先核实队列空闲、物理 GPU 2 可用，确认没有其他预检在写共享参考缓存。示例按 32 GiB 配置，按实际显存调整 `scale`。不要与自动脚本重复执行或套用已有 ID。
+
+```bash
+(
+set -euo pipefail
+unset PYTHONOPTIMIZE
+py="$PWD/.venv/bin/python"
+base="$PWD/.local/attention"
+id="manual-$(date -u +%Y%m%dT%H%M%SZ)"
+scale=1.0
+arms=(B0 E0 E1 E2 E3)
+mkdir -p "$base"
+mkdir "$base/$id" "$base/$id-check" "$base/$id-smoke"
+echo "run_id=$id"
 cd QwenLogic/LoopLab
 export PYTHONPATH="../RecurStudy:..:../DepthStudy"
 export TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1
-card() { python ../RecurStudy/run_on_card.py 2 "$@"; }   # 物理 GPU 2；另一张允许卡为 6
-
-python -m unittest -v test_attention
-card attention_train.py --preflight --run-id check01
-```
-
-preflight 失败时先根据提示准备/核对缺失的模型与数据，不要绕过校验。通过后再跑五组冒烟（2 次更新，覆盖 K=1 与 K=4，检查保存与严格重载；冒烟不得进入正式统计）：
-
-```bash
-for arm in B0 E0 E1 E2 E3; do
-  card attention_train.py --arm "$arm" --seed 42 --smoke --run-id smoke01
+export ATTENTION_TEST_REAL=1 CUDA_VISIBLE_DEVICES="" PYTHONUNBUFFERED=1
+gpu=("$py" ../RecurStudy/run_on_card.py 2)
+{
+"$py" -m unittest -v test_attention
+"$py" -I -S - <<'PY'
+import hashlib, json
+from pathlib import Path
+files = json.loads(Path("../repo.json").read_text())["Data"]["Files"]
+if not files:
+    raise SystemExit("Empty model manifest")
+for record in files:
+    path = Path("../model") / record["Path"]
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    print(digest, path)
+    if digest != record["Sha256"] or path.stat().st_size != record["Size"]:
+        raise SystemExit(f"Model mismatch: {path}")
+PY
+"${gpu[@]}" attention_train.py --preflight --run-id "$id-check"
+"$py" -I -S - "$base/$id-check/preflight.json" <<'PY'
+import json, sys
+from pathlib import Path
+result = json.loads(Path(sys.argv[1]).read_text())
+if not result["ok"] or result["device"] != "cuda":
+    raise SystemExit("Preflight did not pass on CUDA")
+PY
+for arm in "${arms[@]}"; do
+    "${gpu[@]}" attention_train.py --arm "$arm" --seed 42 --micro-scale "$scale" --smoke --run-id "$id-smoke"
 done
-```
-
-## 阶段 A 正式训练与报告
-
-```bash
-for arm in B0 E0 E1 E2 E3; do
-  card attention_train.py --arm "$arm" --seed 42 --run-id pilot01
-  card attention_eval.py --arm "$arm" --seed 42 --split dev --run-id pilot01
+for arm in "${arms[@]}"; do
+    "${gpu[@]}" attention_train.py --arm "$arm" --seed 42 --micro-scale "$scale" --run-id "$id"
+    "${gpu[@]}" attention_eval.py --arm "$arm" --seed 42 --split dev --run-id "$id"
 done
-python attention_report.py --run-id pilot01 --split dev --seeds 42 --arms B0 E0 E1 E2 E3
+"$py" attention_report.py --run-id "$id" --split dev --seeds 42 --arms "${arms[@]}"
+"$py" attention/verify_pilot.py --run-id "$id" --seed 42
+} >"$base/$id/manual.log" 2>&1
+)
 ```
 
-若 GPU 显存属于小显存情形，对所有 `attention_train.py` 命令统一加 `--micro-scale <统一值>`。
-如需换 `run_id`，所有配对组必须使用同一新 `run_id`（如 `server01`）。
-`attention_eval.py` 默认只评 dev；锁定协议前不要用 `--split test`。
-
-阶段 A 之后依据 dev 报告决定：
-- 扩展 seed 43、44（补齐对应配对基线，同协议同 micro_scale）；
-- 或按方案进入阶段 B（E4/E5：轮次与预算 Embedding），再按结果决定阶段 C（E6/E7 头门控）与阶段 D（自适应阻尼、原始特征交叉注意力、动态停止等）；
-- 主比较必须至少包含 E3−E0、E3−B0、E1−B0、E2−E1 及各循环模型自身 K3−K1，并结合题干分组配对 bootstrap CI、改对/改错、答案变化率、NLL、Brier、参数量、峰值显存、训练时间与推理延迟判断；单种子只做描述性筛选。
-
-## 必须遵守的实验与代码约束
-
-- 循环层必须真实共享同一组 Transformer 权重（第 10–19 层，0 起始 `[9:19]`）；RoPE、GQA 不变；前置层 `[0:9]` 与后置层 `[19:28]` 始终保持因果注意力；`attention_mask=None` 依赖 SDPA 默认因果，双向分支只传 `[B,1,1,L]` 布尔掩码并屏蔽填充 Key。
-- E4/E5/E7 轮次条件：三张零初始化 `Embedding(4,D)` 表（step + budget + remaining），只在中间十层入口加一次，阻尼起点为未加条件的 `h`；E6/E7 头门控：零初始化 `gate_logits[4,10,16]`，门值 `2*sigmoid` 初始化为 1，在 SDPA 输出之后、`o_proj` 之前按查询头缩放；所有新增参数必须在构造 FP32 主参数列表前注册并参与梯度更新。
-- 训练配方：3 epoch、AdamW lr 1e-5、weight decay 0.02、6% warmup + cosine、BF16 前向与 FP32 主权重、梯度裁剪 1.0、loss = CE + 0.5 Brier；同 seed 的数据顺序、预算 RNG（每批均匀 K∈{1,2,3,4}）、更新次数（约 801）、有效批次与配对组一致；单遍组也按预算采样微批切分但只执行 K=1。
-- 开发集选权重：循环组统一用 dev K=3，单遍组用 dev K=1，按正确数、再按较低 NLL、再按较早 epoch。
-- 不得把答案/解析/思维链泄露到输入；不使用测试集反复调参；不修改历史结果；不虚构实验数据；失败实验保留日志。
-- 每次完成重要阶段主动更新 `QwenLogic/LoopLab/attention_progress.md`，至少记录：当前时间与阶段、已完成/未完成任务、修改文件及目的、运行过的实验编号/config/seed、指标与输出路径、失败与错误原因、已验证结论与未验证假设、正在运行的训练及日志位置、下一步计划与可执行命令、交接注意事项。
-
-## 本次开始时的第一项输出
-
-向用户报告：Git SHA/分支、服务器环境（GPU/CUDA/Python/torch/transformers/numpy）、模型与数据校验状态、单元测试与 preflight 结果、是否已开始阶段 A 冒烟/训练；若存在资源或环境阻碍，先完成可执行的 CPU 测试与准备工作，明确记录阻碍与解决方案，并给出下一条可执行命令。
+手工流程将日志写入 `.local/attention/<run_id>/manual.log`。预检失败先核对模型、数据、环境和参考缓存，不绕过校验。冒烟仅运行两次更新，覆盖 K=1 与 K=4，检查保存和严格重载。五组全部通过后才开始正式训练。不要覆盖 LoopLab 的历史 `runs/`、`summary.json` 和 `predictions.csv`。
