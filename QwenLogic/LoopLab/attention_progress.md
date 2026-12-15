@@ -6,9 +6,12 @@
 
 ## 1　当前研究阶段
 
-阶段 A（注意力机制优化）已完成：代码实现、11 项验收测试、真实模型全量 preflight、
-B0/E0/E1/E2/E3 与 E7 低显存冒烟测试全部通过。当前正准备启动阶段 A seed 42 正式训练
-（run_id=`pilot01`），随后评测开发集并生成配对报告。
+阶段 A（注意力机制优化）代码实现、11 项验收测试、真实模型全量 preflight、
+B0/E0/E1/E2/E3 与 E7 低显存冒烟测试全部通过。
+**2026-12-15 07:59 UTC 按用户要求暂停本地训练并准备迁移到 Linux 训练服务器运行。**
+本机 `pilot01` 仅完成 B0 约 10 个更新（无 `best.pt`、无 `train.json`），**不是有效实验结果**，服务器上请用新的
+`run_id`（例如 `server01` 或服务器全新目录下的 `pilot01`）重新开始。
+后续阶段 A–D 的完整运行交接命令见第 10 节。
 
 ## 2　环境核查结果
 
@@ -109,7 +112,10 @@ E3 峰值 12.04 GiB）。冒烟结果均标记 `smoke=True`，报告脚本拒绝
 
 ### 5.1 正式训练
 
-尚未启动；计划 run_id=`pilot01`，seed 42，B0/E0/E1/E2/E3 五组顺序训练，3 epoch / 801 更新。
+**已暂停**：本机 2026-12-15 07:58:35 UTC 启动 `pilot01`（seed 42，B0→E0→E1→E2→E3，`micro_scale=0.2`），
+07:59 UTC 按要求停止。仅 B0 运行约 10 个更新，留下 `.local/attention/pilot01/B0/s42/config.json`
+与 `.local/attention/pilot01/logs/pilot.log`；无 `best.pt`/`train.json`，不计入任何结果。
+该目录不要续训；服务器上使用新 `run_id` 重新训练配对组。
 
 ### 5.2 历史失败/中断记录
 
@@ -152,3 +158,60 @@ done
 - 当前仅 seed 42 开发集筛选；测试集在锁定协议前不得用于调参。
 - 评测默认只评 dev；`--split test` 仅在锁定协议后使用。
 - E4–E7 的机制干预（条件置零、轮次错位、门值置 1、轮次线性探针）尚未实现独立脚本，待阶段 B/C 训练后补充。
+
+## 10　服务器迁移与重跑清单
+
+**代码来源**：本地分支 `feat/attention-experiments`（最新提交见 `git log`）；也可使用
+`.local/handoff/attention_experiments.patch` 或 `attention_code.zip`（见交接目录）。
+**需要随代码同步到服务器的私有输入**（未入 Git，`.gitignore` 忽略）：
+
+- `QwenLogic/model/`：对话版 Qwen3-0.6B 的 8 个文件（约 1.54 GB；SHA-256 与 `QwenLogic/repo.json` 一致）
+- `QwenLogic/data/{train,dev,test}_zh.txt`：中文 LogiQA 2.0 三个划分（约 12 MB；SHA-256 与 `QwenLogic/data/source.json` 一致）
+
+**不需要同步**：`.venv/`（Windows ROCm 环境）、`.local/`（本机冒烟/pilot 临时产物）。服务器 preflight 会在
+`.local/attention/reference/dev_native.npz` 重新生成原生开发集参考分数；若服务器有原 `QwenLogic/cache/dev.pt` 也无需改动。
+
+**服务器环境**（原训练机配置：Linux、Python 3.10.20、torch 2.11.0+cu128、transformers 5.16.1、
+numpy 2.2.6、RTX 5090 32 GiB；共享机仅使用物理 GPU 2 或 6，由 `run_on_card.py` 指定）。
+本代码在 `select_device()` 中仅当 Linux + 存在 `nvidia-smi` + 非 HIP 时调用原 `gpu_policy.select()`，
+不修改共享机策略。
+
+**显存与 `micro_scale`**：
+
+- 32 GiB 服务器（RTX 5090）：使用默认 `--micro-scale 1.0`（与原方案/原实验峰值约 22.9 GiB 一致）。
+- 24 GiB 级别卡：所有配对组统一 `--micro-scale 0.5`（代码会拦截 <26 GiB 且 >0.5 的设置）。
+- <20 GiB 卡：所有配对组统一 `--micro-scale <= 0.25`（本机 15.92 GiB 用 0.2，峰值约 12.0 GiB）。
+
+**服务器执行顺序**（从仓库根目录进入 `QwenLogic/LoopLab`，Bash）：
+
+```bash
+set -e
+cd QwenLogic/LoopLab
+export PYTHONPATH="../RecurStudy:..:../DepthStudy"
+export TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1
+card() { python ../RecurStudy/run_on_card.py 2 "$@"; }   # 物理卡 2；另一张卡可改 6
+
+python -m unittest -v test_attention
+card attention_train.py --preflight --run-id check01
+for arm in B0 E0 E1 E2 E3; do
+  card attention_train.py --arm "$arm" --seed 42 --smoke --run-id smoke01
+done
+
+# 阶段 A seed 42 开发集初筛（32 GiB 卡默认 micro_scale=1.0；小显存卡按上面统一加 --micro-scale）
+for arm in B0 E0 E1 E2 E3; do
+  card attention_train.py --arm "$arm" --seed 42 --run-id pilot01
+  card attention_eval.py --arm "$arm" --seed 42 --split dev --run-id pilot01
+done
+python attention_report.py --run-id pilot01 --split dev --seeds 42 --arms B0 E0 E1 E2 E3
+
+# 看 dev 结果后，再按方案决定是否扩展种子 43/44 或进入阶段 B（E4/E5）：
+# card attention_train.py --arm E4 --seed 42 --run-id pilot01
+# card attention_train.py --arm E5 --seed 42 --run-id pilot01
+# card attention_eval.py --arm E4 --seed 42 --split dev --run-id pilot01
+# card attention_eval.py --arm E5 --seed 42 --split dev --run-id pilot01
+# python attention_report.py --run-id pilot01 --split dev --seeds 42 --arms B0 E0 E1 E2 E3 E4 E5
+```
+
+说明：`attention_train.py --preflight` 会失败退出并给出缺项提示，直到模型与三个中文数据文件齐全且 SHA-256 正确；
+`attention_eval.py` 默认只评 dev，锁定协议后才用 `--split test`。冒烟与正式训练目录名不能相同；
+非空训练目录默认拒绝覆盖。

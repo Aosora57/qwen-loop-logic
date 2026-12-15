@@ -702,12 +702,17 @@ def train_arm(arm: str, seed: int, run_id: str, smoke: bool = False,
     device = select_device(cpu)
     if device.type == "cuda":
         total_gib = torch.cuda.get_device_properties(device).total_memory / 2**30
-        # 原始微批配置约需 20+ GiB 显存；小显存卡统一降低微批并保持批次梯度累积。
-        # 实测本机 15.92 GiB 卡在 micro_scale=0.25 时预计峰值约 12.3 GiB（含 3.5 GiB 余量）。
-        if total_gib < 18.0 and micro_scale > 0.25:
+        # 原始微批配置在 RTX 5090 32 GiB 上峰值约 22.9 GiB；小显存卡统一降低微批并保持批次梯度累积。
+        # 本机 15.92 GiB 卡实测 micro_scale=0.2 峰值约 12.0 GiB；24 GiB 卡建议 <=0.5。
+        if total_gib < 20.0 and micro_scale > 0.25:
             raise RuntimeError(
-                f"当前显存 {total_gib:.1f} GiB 小于 18 GiB，请对所有配对组统一使用 "
-                f"--micro-scale <= 0.25（本机建议 0.25），以保持有效批次一致并避免卡死。"
+                f"当前显存 {total_gib:.1f} GiB 小于 20 GiB，请对所有配对组统一使用 "
+                f"--micro-scale <= 0.25（本机 15.92 GiB 建议 0.2），以保持有效批次一致并避免卡死。"
+            )
+        if total_gib < 26.0 and micro_scale > 0.5:
+            raise RuntimeError(
+                f"当前显存 {total_gib:.1f} GiB 小于 26 GiB，请对所有配对组统一使用 "
+                f"--micro-scale <= 0.5（32 GiB 卡可用默认 1.0），以保持有效批次一致。"
             )
     tok, lm = load_tokenizer_and_model(Path(model_dir), device)
     base_n = sum(p.numel() for p in lm.parameters())
